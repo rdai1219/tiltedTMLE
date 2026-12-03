@@ -3,13 +3,8 @@
 
 if (!"tiltedTMLE" %in% loadedNamespaces()) library(tiltedTMLE)
 
-# The module code calls the package's internal helpers, so make them visible here.
-for (nm in c("prepare_analysis_data", "binary_levels", "build_analysis_spec", "estimand_choices",
-             "SL_PRESETS", "run_in_background", "est_row",
-             "results_table", "diagnostics_table", "plot_overlap", "plot_weights", "plot_estimators",
-             "summary_text", "reproduction_script", "render_report", "make_tilt", "plot_tilt")) {
-  assign(nm, get(nm, envir = asNamespace("tiltedTMLE")))
-}
+# The package's internal helpers used by the modules are made visible in R/00-imports.R,
+# which Shiny loads together with the module files (into the environment they can see).
 
 options(shiny.maxRequestSize = 50 * 1024^2)   # allow uploads up to 50 MB
 

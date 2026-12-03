@@ -1,3 +1,12 @@
+# tiltedTMLE 0.3.1
+
+## Bug fixes
+
+* `run_app()` failed with "object 'SL_PRESETS' not found" when the package was installed
+  normally (it worked only under `devtools::load_all()`). The internal helpers used by the
+  app's modules are now made visible in `inst/app/R/00-imports.R`, and a new test loads the
+  app the way Shiny does.
+
 # tiltedTMLE 0.3.0
 
 ## New features
