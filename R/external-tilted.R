@@ -58,7 +58,7 @@ eif_external_tilted_h <- function(D, A_int, Y_int, idx1, eta_s, eta_dot_s,
   N <- length(D)
   theta2 <- mean(D * eta_s)
 
-  Y0_int <- ifelse(Delta_int == 1, Y_int, 0)   # missing Y never used: multiplied by Delta = 0
+  Y0_int <- ifelse(Delta_int == 1, Y_int, 0)
   term1 <- numeric(N)
   term1[idx1] <- eta_s[idx1] * Delta_int *
     (A_int / (g1W_int * pi1W_int) * (Y0_int - Q1W[idx1]) -
@@ -91,7 +91,7 @@ eif_external_tilted_h <- function(D, A_int, Y_int, idx1, eta_s, eta_dot_s,
 #' `g1W_int`/`g0W_int` (length `n`, internal rows only) are used for the
 #' EIF's term 1 and are held fixed throughout -- `g` is fit once,
 #' upstream, and never re-targeted. `g1W_all`/`g0W_all` (length `N`, `g`
-#' extrapolated onto ALL pooled covariates, including external rows)
+#' extrapolated onto all pooled covariates, including external rows)
 #' are needed to evaluate the `Q` clever covariate at every row, since
 #' `Q(Xs,1|D=1)`/`Q(Xs,0|D=1)` must be extrapolated to external
 #' covariates for Step 2(b)'s clever covariate and the EIF.
@@ -181,8 +181,8 @@ tmle_external_tilted_h <- function(D, A_int, Y_int, idx1,
                                     Delta_int = as.integer(!is.na(Y_int)),
                                     pi1W_all = rep(1, length(D)), pi0W_all = rep(1, length(D))) {
   N <- length(D)
-  obs_int <- which(Delta_int == 1)    # internal rows with an observed outcome
-  pi1W_int <- pi1W_all[idx1]                  # internal-only pi, for the EIF
+  obs_int <- which(Delta_int == 1)
+  pi1W_int <- pi1W_all[idx1]
   pi0W_int <- pi0W_all[idx1]
   Q1 <- Q1W
   Q0 <- Q0W
@@ -201,14 +201,15 @@ tmle_external_tilted_h <- function(D, A_int, Y_int, idx1,
     iter_used <- k
 
     eta_s <- eta(s1)
-    H1_A1 <- eta_s / (g1W_all * pi1W_all)     # clever covariate: g replaced by g * pi
+    # Clever covariate; g * pi accounts for missing outcomes
+    H1_A1 <- eta_s / (g1W_all * pi1W_all)
     H1_A0 <- -eta_s / (g0W_all * pi0W_all)
     H1_obs_int <- A_int * H1_A1[idx1] + (1 - A_int) * H1_A0[idx1]
-    eps1 <- fit_eps_h(Y_int, H1_obs_int, stats::qlogis(QA_int), indices = obs_int)  # observed rows only
+    eps1 <- fit_eps_h(Y_int, H1_obs_int, stats::qlogis(QA_int), indices = obs_int)
     QA_int <- stats::plogis(stats::qlogis(QA_int) + eps1 * H1_obs_int)
     Q1 <- stats::plogis(stats::qlogis(Q1) + eps1 * H1_A1)
     Q0 <- stats::plogis(stats::qlogis(Q0) + eps1 * H1_A0)
-    # Fix 1: keep Q finite on the logit scale
+    # Keep Q away from 0 and 1 so that its logit stays finite
     QA_int <- clamp_bounds(QA_int, Qbounds)
     Q1 <- clamp_bounds(Q1, Qbounds)
     Q0 <- clamp_bounds(Q0, Qbounds)
@@ -224,7 +225,7 @@ tmle_external_tilted_h <- function(D, A_int, Y_int, idx1,
     EIF <- eif_external_tilted_h(D, A_int, Y_int, idx1, eta_s, eta_dot(s1),
                                   Q1, Q0, g1W_int, g0W_int, s1, tau,
                                 Delta_int, pi1W_int, pi0W_int)
-    # Fix 3: same stopping rule as the internal TMLE
+    # Stop when the EIF equation is solved or neither fluctuation moves
     if (abs(mean(EIF)) < tol || (abs(eps1) < tol && abs(eps2) < tol)) {
       converged <- TRUE
       break
@@ -245,7 +246,7 @@ tmle_external_tilted_h <- function(D, A_int, Y_int, idx1,
 #' Estimate an externally tilted ATE given already-fitted Q, g, and s
 #'
 #' MLE/IPW here are the un-targeted benchmark estimators of Sec 3.1,
-#' evaluated at `h = eta(initial fitted s)` -- i.e. NOT re-targeted the
+#' evaluated at `h = eta(initial fitted s)` -- i.e. not re-targeted the
 #' way TMLE's `s` is -- and computed on the internal (`D = 1`) rows
 #' only, since `Y`/`A` are only observed there. No AIPW benchmark is
 #' defined in Sec 3, so none is included here.
@@ -254,7 +255,7 @@ tmle_external_tilted_h <- function(D, A_int, Y_int, idx1,
 #' `sfit$g1W`, `g1W_all` are length `N` (pooled); `gfit$g1W` is length
 #' `n` (fit on internal rows only); `Qfit$Q1W`/`Q0W` must be length `N`
 #' -- i.e. the outcome regression fit on internal rows but with
-#' predictions EXTRAPOLATED onto all `N` pooled covariates (see
+#' predictions extrapolated onto all `N` pooled covariates (see
 #' [predict_Qhat()] and [estimate_tau_h_external_tilted()]).
 #'
 #' @param Y,A Length-`n` internal-only outcome (on the `[0, 1]` scale: binary,
@@ -320,8 +321,7 @@ estimate_tau_h_external_tilted_given_fits <- function(Y, A, D, idx1,
                                                         pifit = NULL) {
   h_vec_int <- eta(sfit$g1W[idx1])
 
-  # Missing outcomes: Delta = 1 where Y is observed; pi = P(Delta = 1 | A, X, D = 1).
-  # Without a pifit (no missing outcomes) pi = 1 and nothing changes.
+  # Without missing outcomes, Delta = 1 and pi = 1 for every row
   Delta <- as.integer(!is.na(Y))
   pi1W_all <- if (is.null(pifit)) rep(1, length(D)) else pifit$pi1W_all
   pi0W_all <- if (is.null(pifit)) rep(1, length(D)) else pifit$pi0W_all
@@ -399,9 +399,9 @@ estimate_tau_h_external_tilted_given_fits <- function(Y, A, D, idx1,
 #'   back. `NULL` (default) uses `c(0, 1)` for a binary outcome and the observed
 #'   range of `Y` otherwise. Known limits (e.g. the range of a rating scale)
 #'   can be supplied instead; they must contain every observed `Y`.
-#' @param Q_args,g_args,s_args,pi_args Named lists of extra arguments passed ONLY to the
+#' @param Q_args,g_args,s_args,pi_args Named lists of extra arguments passed only to the
 #'   `Q`, `g`, `s` and `pi` fits respectively (e.g. `Q_args = list(cvControl = list(V = 5))`
-#'   for SL). Replaces the old shared `...`.
+#'   for SL).
 #'
 #' @section Cross-fitting:
 #' With `cv_folds = V > 1`, rows are split into `V` folds (stratified by
@@ -416,7 +416,7 @@ estimate_tau_h_external_tilted_given_fits <- function(Y, A, D, idx1,
 #' models. Cross-fitting multiplies the nuisance-fitting time by about `V`.
 #'
 #' @section Continuous outcomes:
-#' `Y` may be continuous. Following Fang, He, and Dai (2026, Sec. 3.3.2), `Y` is
+#' `Y` may be continuous. Following Fang and He (2026, Sec. 3.3.2), `Y` is
 #' rescaled to `[0, 1]` using `Ybounds`, the TMLE is computed on that scale
 #' (quasi-binomial outcome model and logistic fluctuation), and the point
 #' estimates, standard errors and confidence limits are multiplied by `b - a`,
@@ -475,8 +475,7 @@ estimate_tau_h_external_tilted <- function(Y, A, D, Ws, eta, eta_dot,
   check_bounds(pibounds, "pibounds")
   check_cv_folds(cv_folds, length(D))
 
-  # Continuous outcome: work with Y rescaled to [0, 1]; results are mapped back
-  # at the end (a binary outcome has Ybounds = c(0, 1) and is unchanged).
+  # Analyse a continuous outcome on the [0, 1] scale and map the results back
   Ybounds <- outcome_bounds(Y, Ybounds)
   Y <- rescale_outcome(Y, Ybounds)
 
@@ -485,9 +484,8 @@ estimate_tau_h_external_tilted <- function(Y, A, D, Ws, eta, eta_dot,
   if (is.null(Wg)) Wg <- Ws[idx1, , drop = FALSE]
 
   if (cv_folds > 1) {
-    # Cross-fitting: out-of-fold predictions of Q, g, s (and pi); see cross-fitting.R.
-    # Folds are over all pooled rows, stratified by treatment arm (internal rows)
-    # and by internal/external membership.
+    # Out-of-fold predictions of Q, g, s and pi; folds are stratified by
+    # treatment (internal rows) and by internal/external membership
     strata <- rep(2L, length(D))
     strata[idx1] <- A
     folds <- make_folds(strata, cv_folds)
@@ -503,7 +501,7 @@ estimate_tau_h_external_tilted <- function(Y, A, D, Ws, eta, eta_dot,
     g1W_all <- nuis$g1W_all
   } else {
     folds <- NULL
-    # Q fit on internal rows with an observed outcome (predicted for all internal rows)
+    # Q is fit on internal rows with an observed outcome
     Qfit_int <- fit_Q_observed(Y, A, Ws[idx1, , drop = FALSE], method = Q_method,
                                Qform = Qform, SL.library = Q_SL.library, Q_args = Q_args)
     gfit <- do.call(fit_g, c(list(A, Wg, method = g_method, gform = gform,
@@ -515,7 +513,7 @@ estimate_tau_h_external_tilted <- function(Y, A, D, Ws, eta, eta_dot,
                  Q1W = predict_Qhat(Qfit_int$fit, 1, Ws),
                  Q0W = predict_Qhat(Qfit_int$fit, 0, Ws),
                  fit = Qfit_int$fit, method = Qfit_int$method)
-    # pi fit on internal rows only (if some outcomes are missing), then extrapolated to all N rows
+    # pi is fit on internal rows and extrapolated to all rows
     pifit <- fit_pi_if_missing(Y, A, Ws[idx1, , drop = FALSE], method = pi_method, piform = piform,
                                SL.library = pi_SL.library, pibounds = pibounds, pi_args = pi_args)
     if (!is.null(pifit)) {

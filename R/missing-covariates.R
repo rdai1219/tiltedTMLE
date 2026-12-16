@@ -1,21 +1,14 @@
-# Missing baseline covariates: the "indicator method".
-#
-# For every covariate with missing values we
-#   (1) fill the gaps with a simple value, and
-#   (2) add a 0/1 column saying where the gaps were.
-# The package's estimators then run on the augmented covariate set W*,
-# exactly as in Sec 5.1 of Fang, He, and Dai (2026) / Fang (2024).
+# Missing covariates: the indicator method (Fang and He, 2026; Fang, 2024). Each
+# incomplete covariate is filled in and paired with a 0/1 missingness indicator.
 
-# Internal helper: the most frequent non-missing value of x (first one on ties).
-# Keeps the type of x (numeric stays numeric, factor stays factor, ...).
+# Most frequent non-missing value of x (first on ties), keeping the type of x
 most_common <- function(x) {
   vals <- x[!is.na(x)]
   u <- unique(vals)
   u[which.max(tabulate(match(vals, u)))]
 }
 
-# Internal helper: TRUE if x is a "binary" covariate, i.e. has exactly 2
-# distinct non-missing values (0/1 numeric, logical, 2-level factor, ...).
+# A covariate is binary if it has exactly two distinct non-missing values
 is_binary_cov <- function(x) {
   length(unique(x[!is.na(x)])) == 2
 }
@@ -60,10 +53,10 @@ is_binary_cov <- function(x) {
 #' @export
 add_missing_indicators <- function(W, suffix = "_miss") {
   W <- as.data.frame(W)
-  has_na <- vapply(W, anyNA, logical(1))   # which columns have any NA
+  has_na <- vapply(W, anyNA, logical(1))
   miss_cols <- names(W)[has_na]
 
-  # Checks: nothing to impute from, or a name clash with the new indicators
+  # Stop if there is nothing to impute from or an indicator name is taken
   all_na <- vapply(W[miss_cols], function(x) all(is.na(x)), logical(1))
   if (any(all_na)) {
     stop("Column(s) entirely missing, cannot impute: ",
@@ -81,12 +74,12 @@ add_missing_indicators <- function(W, suffix = "_miss") {
     x <- W[[col]]
     is_miss <- is.na(x)
 
-    # (1) impute: mean for continuous, most common value otherwise
+    # Mean for continuous covariates, most common value otherwise
     fill <- if (is.numeric(x) && !is_binary_cov(x)) mean(x, na.rm = TRUE) else most_common(x)
     x[is_miss] <- fill
     W[[col]] <- x
 
-    # (2) indicator: 1 where the value was originally missing
+    # Indicator: 1 where the value was missing
     indicators[[paste0(col, suffix)]] <- as.integer(is_miss)
   }
 

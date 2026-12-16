@@ -1,6 +1,6 @@
 #' Estimate a tilted ATE for a fixed h given already-fitted Q and g
 #'
-#' Core estimation step given ALREADY-FITTED `Q` and `g` (as returned by
+#' Core estimation step given ALREADY-fitted `Q` and `g` (as returned by
 #' [fit_Q()]/[fit_g()]) plus an `h(x)` specification. [estimate_tau_h_fixed()]
 #' calls this after fitting `Q`/`g` from raw data; exposed separately so
 #' that anything re-using the same `Q`/`g` fit across multiple `h`'s
@@ -9,11 +9,11 @@
 #'
 #' `h` can be specified either way:
 #' \itemize{
-#'   \item a numeric vector of length `N`: a FIXED, precomputed tilting
+#'   \item a numeric vector of length `N`: a fixed, precomputed tilting
 #'     function (e.g. a prespecified `h(x)`, or `h = 1` for the ATE).
-#'   \item a function of `(g1W, g0W)`: a function of the FITTED
+#'   \item a function of `(g1W, g0W)`: a function of the fitted
 #'     propensity score (e.g. `function(g1W, g0W) g1W` for the ATT) --
-#'     evaluated AFTER `g` is fit, so it automatically tracks whatever
+#'     evaluated after `g` is fit, so it automatically tracks whatever
 #'     `g` (correct, misspecified, GLM, or SL) was actually estimated.
 #' }
 #'
@@ -75,8 +75,7 @@ estimate_tau_h_fixed_given_fits <- function(Y, A, h, Qfit, gfit, n_boot = 300, b
   stopifnot(length(h_vec) == length(Y))
   strata <- if (is.null(boot_strata)) A else boot_strata
 
-  # Missing outcomes: Delta = 1 where Y is observed; pi = P(Delta = 1 | A, W).
-  # Without a pifit (no missing outcomes) pi = 1 and nothing changes.
+  # Without missing outcomes, Delta = 1 and pi = 1 for every row
   Delta <- as.integer(!is.na(Y))
   pi1W <- if (is.null(pifit)) rep(1, length(Y)) else pifit$pi1W
   pi0W <- if (is.null(pifit)) rep(1, length(Y)) else pifit$pi0W
@@ -137,10 +136,8 @@ estimate_tau_h_fixed_given_fits <- function(Y, A, h, Qfit, gfit, n_boot = 300, b
 #'   back. `NULL` (default) uses `c(0, 1)` for a binary outcome and the observed
 #'   range of `Y` otherwise. Known limits (e.g. the range of a rating scale)
 #'   can be supplied instead; they must contain every observed `Y`.
-#' @param Q_args,g_args,pi_args Named lists of extra arguments passed ONLY to [fit_Q()] /
+#' @param Q_args,g_args,pi_args Named lists of extra arguments passed only to [fit_Q()] /
 #'   [fit_g()] / [fit_pi()] (e.g. `Q_args = list(cvControl = list(V = 5))` for SL).
-#'   Replaces the old shared `...`, so settings meant for one fit can no longer leak
-#'   into another.
 #'
 #' @section Cross-fitting:
 #' With `cv_folds = V > 1`, rows are split into `V` folds (stratified by
@@ -155,7 +152,7 @@ estimate_tau_h_fixed_given_fits <- function(Y, A, h, Qfit, gfit, n_boot = 300, b
 #' models. Cross-fitting multiplies the nuisance-fitting time by about `V`.
 #'
 #' @section Continuous outcomes:
-#' `Y` may be continuous. Following Fang, He, and Dai (2026, Sec. 3.3.2), `Y` is
+#' `Y` may be continuous. Following Fang and He (2026, Sec. 3.3.2), `Y` is
 #' rescaled to `[0, 1]` using `Ybounds`, the TMLE is computed on that scale
 #' (quasi-binomial outcome model and logistic fluctuation), and the point
 #' estimates, standard errors and confidence limits are multiplied by `b - a`,
@@ -168,12 +165,12 @@ estimate_tau_h_fixed_given_fits <- function(Y, A, h, Qfit, gfit, n_boot = 300, b
 #' Let `Delta = 1` if `Y` is observed. `Q` is fit on the observed rows and predicted
 #' for all rows; the missingness propensity `pi_a(W) = P(Delta = 1 | A = a, W)` is fit
 #' with [fit_pi()]; and `g` is replaced by `g * pi` in the clever covariate and the
-#' EIF (see the Remark on missing data in Fang, He, and Dai, 2026). `A` and `W` must
+#' EIF (see the Remark on missing data in Fang and He, 2026). `A` and `W` must
 #' be complete; see [add_missing_indicators()] for missing covariates.
 #'
 #' @return See [estimate_tau_h_fixed_given_fits()].
 #'
-#' @references Fang, He, and Dai, "Targeted Learning for Externally
+#' @references Fang and He, "Targeted Learning for Externally
 #'   Controlled Trials and Beyond" (AbbVie, 2026).
 #' @seealso [estimate_tau_h_internal_tilted()], [estimate_tau_h_external_tilted()]
 #'   for the other two tilting-function settings this package implements,
@@ -212,13 +209,12 @@ estimate_tau_h_fixed <- function(Y, A, W, h,
   check_cv_folds(cv_folds, length(Y))
   W <- as.data.frame(W)
 
-  # Continuous outcome: work with Y rescaled to [0, 1]; results are mapped back
-  # at the end (a binary outcome has Ybounds = c(0, 1) and is unchanged).
+  # Analyse a continuous outcome on the [0, 1] scale and map the results back
   Ybounds <- outcome_bounds(Y, Ybounds)
   Y <- rescale_outcome(Y, Ybounds)
 
   if (cv_folds > 1) {
-    # Cross-fitting: out-of-fold predictions of Q, g (and pi); see cross-fitting.R
+    # Out-of-fold predictions of Q, g and pi
     folds <- make_folds(A, cv_folds)
     nuis <- crossfit_nuisance_internal(Y, A, W, folds,
                                        Q_method, Qform, Q_SL.library, Q_args,
@@ -229,12 +225,11 @@ estimate_tau_h_fixed <- function(Y, A, W, h,
     pifit <- nuis$pifit
   } else {
     folds <- NULL
-    # Q fit on observed outcomes, predicted for all rows; pi fit only if Y has NAs
+    # Q is fit on observed outcomes and predicted for all rows
     Qfit <- fit_Q_observed(Y, A, W, method = Q_method, Qform = Qform,
                            SL.library = Q_SL.library, Q_args = Q_args)
     pifit <- fit_pi_if_missing(Y, A, W, method = pi_method, piform = piform,
                                SL.library = pi_SL.library, pibounds = pibounds, pi_args = pi_args)
-    # Treatment propensity g (A is observed for every row)
     gfit <- do.call(fit_g, c(list(A, W, method = g_method, gform = gform,
                                   SL.library = g_SL.library, gbounds = gbounds), g_args))
   }

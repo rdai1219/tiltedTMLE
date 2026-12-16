@@ -59,7 +59,7 @@ from the bootstrap distribution.}
 \item{boot_fit}{The full \code{\link[=tmle_bootstrap_h]{tmle_bootstrap_h()}} result.}
 }
 \description{
-Core estimation step given ALREADY-FITTED \code{Q} and \code{g} (as returned by
+Core estimation step given ALREADY-fitted \code{Q} and \code{g} (as returned by
 \code{\link[=fit_Q]{fit_Q()}}/\code{\link[=fit_g]{fit_g()}}) plus an \code{h(x)} specification. \code{\link[=estimate_tau_h_fixed]{estimate_tau_h_fixed()}}
 calls this after fitting \code{Q}/\code{g} from raw data; exposed separately so
 that anything re-using the same \code{Q}/\code{g} fit across multiple \code{h}'s
@@ -69,11 +69,11 @@ nuisance-model scenario) doesn't have to refit.
 \details{
 \code{h} can be specified either way:
 \itemize{
-\item a numeric vector of length \code{N}: a FIXED, precomputed tilting
+\item a numeric vector of length \code{N}: a fixed, precomputed tilting
 function (e.g. a prespecified \code{h(x)}, or \code{h = 1} for the ATE).
-\item a function of \verb{(g1W, g0W)}: a function of the FITTED
+\item a function of \verb{(g1W, g0W)}: a function of the fitted
 propensity score (e.g. \code{function(g1W, g0W) g1W} for the ATT) --
-evaluated AFTER \code{g} is fit, so it automatically tracks whatever
+evaluated after \code{g} is fit, so it automatically tracks whatever
 \code{g} (correct, misspecified, GLM, or SL) was actually estimated.
 }
 }

@@ -1,4 +1,4 @@
-## Tests for cross-fitting (cv_folds, added in 0.3.0).
+## Cross-fitting (cv_folds).
 ## Uses the DGPs in helper-dgp.R and helper-missing-dgp.R.
 
 clamp <- function(x, b = c(0.025, 0.975)) pmin(pmax(x, b[1]), b[2])

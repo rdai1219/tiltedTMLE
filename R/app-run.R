@@ -1,4 +1,4 @@
-# Run step of the Shiny app, as plain R functions (no shiny code, easy to test).
+# Run step of the Shiny app.
 #
 # The app runs an analysis in two stages, each in a background R process:
 #   stage 1  run_analysis_main():      the main fit (seconds): estimates, SEs, intervals,
@@ -163,7 +163,7 @@ run_analysis_bootstrap <- function(prepared, spec) {
 # ---- background execution ----
 
 # Start `kind` ("main" or "bootstrap") in a separate R process and return a future.
-# The worker loads the SAME tiltedTMLE as the calling session: from the source folder
+# The worker loads the same tiltedTMLE as the calling session: from the source folder
 # when the session uses pkgload::load_all() (development), otherwise the installed copy.
 # Functions are not sent across (the plan's tilting functions are rebuilt in the worker).
 run_in_background <- function(kind = c("main", "bootstrap"), prepared, spec,
@@ -176,7 +176,7 @@ run_in_background <- function(kind = c("main", "bootstrap"), prepared, spec,
     } else {
       loadNamespace("tiltedTMLE")
     }
-    # look the function up in the loaded namespace (avoids `:::` inside the package)
+    # Look the function up in the loaded namespace (avoids `:::` inside the package)
     fun <- get(if (kind == "main") "run_analysis_main" else "run_analysis_bootstrap",
                envir = asNamespace("tiltedTMLE"))
     fun(prepared, spec)

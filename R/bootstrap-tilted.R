@@ -1,16 +1,15 @@
-# Full-refit nonparametric bootstrap for the internally / externally tilted TMLEs.
-# Each resample re-fits Q, g (and s) AND re-runs the iterative targeting, so the
-# bootstrap captures the variability of the nuisance estimation (unlike the
-# target-step-only bootstrap used for fixed h in [tmle_bootstrap_h()]).
+# Full-refit bootstrap: each resample refits all nuisance models and reruns the
+# iterative targeting, unlike tmle_bootstrap_h(), which resamples the targeting
+# step only.
 
-# Internal: stratified resample of row positions 1..length(strata), with replacement.
+# Stratified resample of 1..length(strata), with replacement
 boot_indices <- function(strata) {
   unlist(lapply(split(seq_along(strata), strata),
                 function(i) i[sample.int(length(i), replace = TRUE)]),
          use.names = FALSE)
 }
 
-# Internal: turn a vector of bootstrap estimates into SE + two CIs.
+# Bootstrap SE with normal and percentile intervals
 boot_summary <- function(est, point, conf_level) {
   ok <- is.finite(est)
   e <- est[ok]
@@ -79,7 +78,7 @@ bootstrap_tau_h_internal_tilted <- function(Y, A, W, eta, eta_dot, n_boot = 200,
   nonconv <- 0L
   for (b in seq_len(n_boot)) {
     id <- boot_indices(strata)
-    # A failed resample (e.g. separation in glm) is recorded as NA, not fatal
+    # A failed resample (e.g. separation in glm) is recorded as NA
     out <- tryCatch(
       suppressWarnings(estimate_tau_h_internal_tilted(Y[id], A[id], W[id, , drop = FALSE],
                                                       eta, eta_dot, Ybounds = Ybounds, ...)),

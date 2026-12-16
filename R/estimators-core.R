@@ -6,7 +6,7 @@
 #' @param Q1W,Q0W Fitted outcome regression at `A = 1` and `A = 0`.
 #'
 #' @return Numeric point estimate of \eqn{\tau_h}.
-#' @seealso [ipw_h()], [aipw_h()] for the other Sec 2.1/3.1 benchmark
+#' @seealso [ipw_h()], [aipw_h()] for the other benchmark
 #'   estimators, [tmle_h()] for the targeted (TMLE) estimator.
 #' @examples
 #' set.seed(1)
@@ -49,7 +49,7 @@ mle_h <- function(h, Q1W, Q0W) {
 ipw_h <- function(Y, A, h, g1W, g0W = 1 - g1W,
                   Delta = as.integer(!is.na(Y)),
                   pi1W = rep(1, length(Y)), pi0W = rep(1, length(Y))) {
-  Y0 <- ifelse(Delta == 1, Y, 0)   # missing outcomes get weight 0 through Delta
+  Y0 <- ifelse(Delta == 1, Y, 0)
   sum(h * (Delta * A * Y0 / (g1W * pi1W) - Delta * (1 - A) * Y0 / (g0W * pi0W))) / sum(h)
 }
 
@@ -83,8 +83,7 @@ aipw_h <- function(Y, A, h, Q1W, Q0W, g1W, g0W = 1 - g1W,
   N <- length(Y)
   h_star <- h / mean(h)
   Y0 <- ifelse(Delta == 1, Y, 0)
-  # Residual terms only count where the outcome is observed (Delta = 1),
-  # weighted by 1 / (P(A = a | W) * P(Delta = 1 | A = a, W)).
+  # Residuals count only where Y is observed, weighted by 1 / P(A = a, Delta = 1 | W)
   terms <- Q1W - Q0W +
     Delta * (A / (g1W * pi1W) * (Y0 - Q1W) - (1 - A) / (g0W * pi0W) * (Y0 - Q0W))
   estimate <- mean(h_star * terms)
@@ -96,10 +95,7 @@ aipw_h <- function(Y, A, h, Q1W, Q0W, g1W, g0W = 1 - g1W,
 #'
 #' The shared target-step logistic regression
 #' \eqn{\mathrm{logit}[Q(X,A;\epsilon)] = \mathrm{logit}[\hat Q(X,A)] + \epsilon H(X,A)}
-#' used throughout the package's TMLE implementations. Factored out so
-#' [tmle_h()] and [tmle_bootstrap_h()] (and the internally/externally
-#' tilted TMLE cores) can all call it on different subsets of rows
-#' without duplicating logic.
+#' used by all TMLE functions in the package.
 #'
 #' @param Y Response vector with values in `[0, 1]` -- the outcome `Y`
 #'   (binary, or continuous rescaled to `[0, 1]`) when targeting `Q`, or a
@@ -130,7 +126,7 @@ aipw_h <- function(Y, A, h, Q1W, Q0W, g1W, g0W = 1 - g1W,
 #' @export
 fit_eps_h <- function(Y, H, logitQAW, indices = seq_along(Y)) {
   dat <- data.frame(Y = Y[indices], H = H[indices], off = logitQAW[indices])
-  # quasibinomial: same estimate as binomial for 0/1 Y, and also valid for Y in [0, 1]
+  # Quasi-binomial gives the logistic estimate for 0/1 Y and also allows Y in [0, 1]
   fit <- suppressWarnings(stats::glm(Y ~ -1 + H + offset(off), data = dat,
                                      family = stats::quasibinomial()))
   eps <- unname(stats::coef(fit)["H"])
@@ -195,21 +191,22 @@ tmle_h <- function(Y, A, h, QAW, Q1W, Q0W, g1W, g0W = 1 - g1W,
                    pi1W = rep(1, length(Y)), pi0W = rep(1, length(Y))) {
   N <- length(Y)
   h_star <- h / mean(h)
-  Y0 <- ifelse(Delta == 1, Y, 0)         # Y with missing entries set to 0 (they are never used)
-  gpi1 <- g1W * pi1W                     # P(A = 1 and observed | W)
-  gpi0 <- g0W * pi0W                     # P(A = 0 and observed | W)
+  Y0 <- ifelse(Delta == 1, Y, 0)
+  # P(A = a, Delta = 1 | W)
+  gpi1 <- g1W * pi1W
+  gpi0 <- g0W * pi0W
   HAW <- A / gpi1 - (1 - A) / gpi0
   H <- h_star * HAW
   logitQAW <- stats::qlogis(QAW)
 
-  # Target step: fit eps on the rows with an observed outcome only
+  # Fit eps on the rows with an observed outcome
   eps <- fit_eps_h(Y, H, logitQAW, indices = which(Delta == 1))
 
   QAW_star <- stats::plogis(logitQAW + eps * H)
   Q1W_star <- stats::plogis(stats::qlogis(Q1W) + eps * (h_star / gpi1))
   Q0W_star <- stats::plogis(stats::qlogis(Q0W) - eps * (h_star / gpi0))
 
-  # Plug-in over ALL rows (Q is predicted for everyone, including missing Y)
+  # Plug-in over all rows, including those with missing Y
   estimate <- sum(h * (Q1W_star - Q0W_star)) / sum(h)
   EIF <- h_star * (Q1W_star - Q0W_star - estimate) + Delta * h_star * HAW * (Y0 - QAW_star)
   se <- sqrt(mean(EIF^2) / N)
@@ -283,9 +280,9 @@ tmle_bootstrap_h <- function(Y, A, h, Q1W, Q0W, g1W, g0W = 1 - g1W,
 
   boot_est <- numeric(n_boot)
   for (b in seq_len(n_boot)) {
-    # sample(idx, ...) would misbehave for a length-1 stratum, so index explicitly
+    # Index explicitly: sample(idx) misbehaves when a stratum has a single row
     boot_id <- unlist(lapply(strata_id, function(idx) idx[sample.int(length(idx), replace = TRUE)]))
-    obs_id <- boot_id[Delta[boot_id] == 1]   # only observed outcomes inform eps
+    obs_id <- boot_id[Delta[boot_id] == 1]
     eps_b <- fit_eps_h(Y, H, logitQAW, indices = obs_id)
     Q1_b <- stats::plogis(stats::qlogis(Q1W) + eps_b * (h_star / gpi1))
     Q0_b <- stats::plogis(stats::qlogis(Q0W) - eps_b * (h_star / gpi0))

@@ -28,10 +28,7 @@ degenerate/separated fits, e.g. in a bootstrap resample).
 \description{
 The shared target-step logistic regression
 \eqn{\mathrm{logit}[Q(X,A;\epsilon)] = \mathrm{logit}[\hat Q(X,A)] + \epsilon H(X,A)}
-used throughout the package's TMLE implementations. Factored out so
-\code{\link[=tmle_h]{tmle_h()}} and \code{\link[=tmle_bootstrap_h]{tmle_bootstrap_h()}} (and the internally/externally
-tilted TMLE cores) can all call it on different subsets of rows
-without duplicating logic.
+used by all TMLE functions in the package.
 }
 \examples{
 set.seed(1)

@@ -1,16 +1,9 @@
-# Missing outcomes (assumed missing at random given A and W).
+# Missing outcomes, assumed missing at random given A and W.
 #
-# Notation (same as the reference papers):
-#   Delta = 1 if the outcome Y is observed, 0 if it is missing.
-#         The package infers it from the data: Delta = 1 - is.na(Y).
-#   pi_a(W) = P(Delta = 1 | A = a, W)   -- the "missingness propensity score".
-#
-# How it enters the TMLE:
-#   * Q is fit on the rows with Delta = 1 only, then predicted for ALL rows.
-#   * In every clever covariate / EIF term, the treatment propensity g_a(W) is
-#     replaced by g_a(W) * pi_a(W)  (probability of getting arm a AND being observed),
-#     and the residual (Y - Q) is multiplied by Delta.
-# With no missing outcomes pi = 1 and everything reduces to the original estimators.
+# Delta = 1 if Y is observed, and pi_a(W) = P(Delta = 1 | A = a, W). Q is fit on
+# the observed rows and predicted for all rows. In the clever covariates and the
+# EIF, g_a(W) is replaced by g_a(W) * pi_a(W) and the residual Y - Q is multiplied
+# by Delta. Without missing outcomes pi = 1 and the estimators are unchanged.
 
 #' Fit the missing-outcome propensity pi_a(W) = P(Delta = 1 | A = a, W)
 #'
@@ -64,8 +57,7 @@ fit_pi <- function(Delta, A, W, method = c("glm", "SL"), piform = NULL,
                                       SL.library = SL.library, ...)
   }
 
-  # Predict at A = 1 and A = 0 for ALL rows (predict_Qhat handles glm and SL;
-  # c(0, 1) bounds there = no clamping, we truncate with pibounds below).
+  # Truncation uses pibounds below, so predict_Qhat() does not clamp here
   pi1W <- clamp_bounds(predict_Qhat(fit, 1, W, Qbounds = c(0, 1)), pibounds)
   pi0W <- clamp_bounds(predict_Qhat(fit, 0, W, Qbounds = c(0, 1)), pibounds)
   piAW <- A * pi1W + (1 - A) * pi0W
@@ -73,10 +65,8 @@ fit_pi <- function(Delta, A, W, method = c("glm", "SL"), piform = NULL,
   list(pi1W = pi1W, pi0W = pi0W, piAW = piAW, fit = fit, method = method)
 }
 
-# Internal helper (used by the raw-data entry points): fit Q on the rows with an
-# OBSERVED outcome (Delta = 1), then predict it for ALL rows, so that
-# Q(1, W), Q(0, W) and Q(A, W) exist even where Y is missing.
-# Returns a list shaped like fit_Q(): QAW, Q1W, Q0W, fit, method.
+# Fit Q on the rows with an observed outcome and predict it for all rows, so that
+# Q(1, W) and Q(0, W) exist where Y is missing. Returns a list shaped like fit_Q().
 fit_Q_observed <- function(Y, A, W, method, Qform, SL.library, Q_args = list()) {
   obs <- which(!is.na(Y))
   Qfit_obs <- do.call(fit_Q, c(list(Y[obs], A[obs], W[obs, , drop = FALSE], method = method,
@@ -87,8 +77,7 @@ fit_Q_observed <- function(Y, A, W, method, Qform, SL.library, Q_args = list()) 
        fit = Qfit_obs$fit, method = Qfit_obs$method)
 }
 
-# Internal helper: fit pi_a(W) = P(Delta = 1 | A = a, W) only when some outcomes
-# are missing; returns NULL otherwise (meaning pi = 1 everywhere).
+# Fit pi only when some outcomes are missing; NULL means pi = 1
 fit_pi_if_missing <- function(Y, A, W, method, piform, SL.library, pibounds, pi_args = list()) {
   Delta <- as.integer(!is.na(Y))
   if (all(Delta == 1)) return(NULL)

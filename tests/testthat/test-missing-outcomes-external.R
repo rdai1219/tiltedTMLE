@@ -1,7 +1,7 @@
 ## Tests for missing outcomes in estimate_tau_h_external_tilted() (NA in Y, MAR given A and X).
 ## Uses sim_external_dgp() / approximate_true_tau_external() from helper-dgp.R.
 
-## External data with outcomes missing at random among the INTERNAL rows:
+## External data with outcomes missing at random among the internal rows:
 ## P(observed) depends on X1 and A (Y, A are internal-only, so Y gets NAs).
 sim_external_missing <- function(n = 300, m = 600) {
   d <- sim_external_dgp(n, m)

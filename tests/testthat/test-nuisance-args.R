@@ -1,10 +1,10 @@
-## Tests for review item 6: Q_args / g_args / s_args replace the shared `...`.
+## Q_args, g_args and s_args reach only the intended nuisance fit.
 
 test_that("the three entry points no longer accept a stray `...`", {
   set.seed(1)
   d <- sim_internal_dgp(100)
   spec <- tilt_spec("ATT")
-  ## an unknown argument is now an error instead of being silently forwarded
+  ## An unknown argument is an error rather than being silently forwarded
   expect_error(estimate_tau_h_internal_tilted(d$Y, d$A, d$W, spec$eta, spec$eta_dot,
                                               cvControl = list(V = 5)),
                "unused argument")

@@ -1,8 +1,5 @@
-## Regression test: the app must start from an INSTALLED package.
-## Shiny loads inst/app/R/ into an environment whose parent is the global environment,
-## so the module code cannot see the package's internal (unexported) helpers unless
-## inst/app/R/00-imports.R copies them there. (Under devtools::load_all() all internals
-## are visible, which is how a missing helper such as SL_PRESETS went unnoticed.)
+## The app must start from an installed package. Shiny loads inst/app/R/ into an
+## environment whose parent is the global environment, and this test does the same.
 
 test_that("app modules find the internal helpers and build their UI", {
   skip_if_not_installed("shiny")

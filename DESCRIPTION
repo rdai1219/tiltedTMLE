@@ -1,33 +1,25 @@
 Package: tiltedTMLE
 Title: Targeted Maximum Likelihood Estimation for Tilted Average Treatment Effects
-Version: 0.3.1
+Version: 0.4.0
 Authors@R: c(
     person("Yixin", "Fang", email = "yixin.fang@abbvie.com", role = "aut"),
     person("Weili", "He", email = "weili.he@abbvie.com", role = "aut"),
     person("Ran", "Dai", email = "ran.dai@abbvie.com", role = c("aut", "cre")))
-Description: Implements targeted maximum likelihood estimators (TMLE) for a
-    broad class of tilted average treatment effect (ATE) estimands, covering
-    two related but distinct tilting-function settings. Fang, He, and Dai,
-    "Targeted Learning for Externally Controlled Trials and Beyond"
-    (AbbVie, 2026), treats the tilting function h(x) as a known, fixed
-    weight prespecified by the user (e.g. h(x) = 1 for the ATE, or
-    h(x) = the estimated propensity score itself for the ATT), estimated
-    with a single targeting step. Fang, "Targeted Learning for Tilted
-    Average Treatment Effects" (AbbVie, 2026), instead treats h(x) as a
-    known function of an unknown nuisance function that must itself be
-    estimated and iteratively targeted alongside the outcome regression:
-    h(x) = eta(g(x)) for internally tilted estimands (ATE/ATT/ATC/ATO,
-    tilting by a function of the treatment propensity score g(x) within a
-    single study population), and h(x) = eta(s(x)) for externally tilted
-    estimands (ATE-I/ATE-E/ATE-O, tilting by a function of the selection
-    propensity score s(x) between an internal trial population and an
-    external covariate-only population). All three settings share the same
-    efficient-influence-function-based standard error construction. Binary
-    and bounded continuous outcomes are supported; a continuous outcome is
-    rescaled to the unit interval before targeting and the results are
-    mapped back to the original scale. Nuisance models can be fit with
-    generalized linear models or 'SuperLearner', optionally with
-    cross-fitting.
+Description: Targeted maximum likelihood estimators of tilted average
+    treatment effects, which average the conditional treatment effect over a
+    target population defined by a tilting function. For tilting functions of
+    the treatment propensity score (for example the average treatment effect
+    on the treated or in the overlap population) or of the selection
+    propensity score that relates an internal study to an external
+    covariate-only sample (for example the average treatment effect in the
+    external population), the estimators iteratively target the outcome
+    regression and the propensity score, with standard errors based on the
+    efficient influence function. A one-step estimator is provided for
+    prespecified tilting functions. Binary and bounded continuous outcomes,
+    outcomes missing at random, 'SuperLearner' with optional cross-fitting, a
+    full-refit bootstrap and a 'shiny' application are supported.
+URL: https://github.com/rdai1219/tiltedTMLE
+BugReports: https://github.com/rdai1219/tiltedTMLE/issues
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

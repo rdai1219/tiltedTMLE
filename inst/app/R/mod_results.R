@@ -2,8 +2,7 @@
 #   Estimates            plain-language summary, estimates table, estimator comparison plot, CSV
 #   Diagnostics          overlap and weight plots, diagnostics table, PNG downloads
 #   Reproduce & report   R script that reruns the analysis, HTML report
-# All numbers, plots, text and files come from plain functions in R/app-results.R; this file
-# is only the user interface. Only summaries are shown or downloaded, never raw rows.
+# Numbers, plots, text and files come from R/app-results.R; only summaries are shown.
 #
 # mod_results_server(id, run) takes the list returned by mod_run_server().
 
@@ -95,7 +94,7 @@ mod_results_server <- function(id, run) {
     })
     output$script <- shiny::renderText(script_text())
 
-    # ---- downloads (summaries only) ----
+    # ---- Downloads (summaries only) ----
     png_download <- function(plot_fun, file_name) {
       shiny::downloadHandler(
         filename = function() file_name,

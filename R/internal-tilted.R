@@ -43,8 +43,8 @@ eif_tilted_h <- function(Y, A, eta_g, eta_dot_g, Q1W, Q0W, g1W, g0W, tau,
                          Delta = as.integer(!is.na(Y)),
                          pi1W = rep(1, length(Y)), pi0W = rep(1, length(Y))) {
   theta2 <- mean(eta_g)
-  Y0 <- ifelse(Delta == 1, Y, 0)   # missing Y never used: multiplied by Delta = 0
-  # residual term: only observed outcomes, weighted by 1 / P(A = a and observed | W)
+  Y0 <- ifelse(Delta == 1, Y, 0)
+  # Residual term: observed outcomes only, weighted by 1 / P(A = a, Delta = 1 | W)
   eta_g / theta2 * Delta * (A / (g1W * pi1W) * (Y0 - Q1W) -
                               (1 - A) / (g0W * pi0W) * (Y0 - Q0W)) +
     eta_g / theta2 * (Q1W - Q0W - tau) +
@@ -121,7 +121,7 @@ tmle_tilted_h <- function(Y, A, Q1W, Q0W, QAW, g1W, g0W, eta, eta_dot,
                            Delta = as.integer(!is.na(Y)),
                            pi1W = rep(1, length(Y)), pi0W = rep(1, length(Y))) {
   N <- length(Y)
-  obs <- which(Delta == 1)   # rows with an observed outcome
+  obs <- which(Delta == 1)
   g1 <- g1W
   g0 <- g0W
   Q1 <- Q1W
@@ -138,14 +138,15 @@ tmle_tilted_h <- function(Y, A, Q1W, Q0W, QAW, g1W, g0W, eta, eta_dot,
     iter_used <- k
 
     eta_g <- eta(g1)
-    H1_A1 <- eta_g / (g1 * pi1W)     # clever covariate: g replaced by g * pi
+    # Clever covariate; g * pi accounts for missing outcomes
+    H1_A1 <- eta_g / (g1 * pi1W)
     H1_A0 <- -eta_g / (g0 * pi0W)
     H1_obs <- A * H1_A1 + (1 - A) * H1_A0
-    eps1 <- fit_eps_h(Y, H1_obs, stats::qlogis(QA), indices = obs)  # observed rows only
+    eps1 <- fit_eps_h(Y, H1_obs, stats::qlogis(QA), indices = obs)
     QA <- stats::plogis(stats::qlogis(QA) + eps1 * H1_obs)
     Q1 <- stats::plogis(stats::qlogis(Q1) + eps1 * H1_A1)
     Q0 <- stats::plogis(stats::qlogis(Q0) + eps1 * H1_A0)
-    # Fix 1: keep Q finite on the logit scale
+    # Keep Q away from 0 and 1 so that its logit stays finite
     QA <- clamp_bounds(QA, Qbounds)
     Q1 <- clamp_bounds(Q1, Qbounds)
     Q0 <- clamp_bounds(Q0, Qbounds)
@@ -153,14 +154,14 @@ tmle_tilted_h <- function(Y, A, Q1W, Q0W, QAW, g1W, g0W, eta, eta_dot,
     H2 <- eta_dot(g1) * (Q1 - Q0 - tau)
     eps2 <- fit_eps_h(A, H2, stats::qlogis(g1))
     g1 <- stats::plogis(stats::qlogis(g1) + eps2 * H2)
-    g1 <- clamp_bounds(g1, gbounds)  # Fix 2: re-clamp g after fluctuation
+    g1 <- clamp_bounds(g1, gbounds)
     g0 <- 1 - g1
 
     eta_g <- eta(g1)
     tau <- sum(eta_g * (Q1 - Q0)) / sum(eta_g)
 
     EIF <- eif_tilted_h(Y, A, eta_g, eta_dot(g1), Q1, Q0, g1, g0, tau, Delta, pi1W, pi0W)
-    # Fix 3: same stopping rule as the external TMLE (EIF mean ~ 0, or no more movement)
+    # Stop when the EIF equation is solved or neither fluctuation moves
     if (abs(mean(EIF)) < tol || (abs(eps1) < tol && abs(eps2) < tol)) {
       converged <- TRUE
       break
@@ -181,7 +182,7 @@ tmle_tilted_h <- function(Y, A, Q1W, Q0W, QAW, g1W, g0W, eta, eta_dot,
 #' Estimate an internally tilted ATE given already-fitted Q and g
 #'
 #' MLE/IPW/AIPW here are the un-targeted benchmark estimators of Sec 2.1,
-#' evaluated at `h = eta(initial fitted g)` -- i.e. NOT re-targeted the
+#' evaluated at `h = eta(initial fitted g)` -- i.e. not re-targeted the
 #' way TMLE's `g` is. TMLE itself iteratively targets both `Q` and `g`
 #' via [tmle_tilted_h()] (Sec 2.3).
 #'
@@ -229,8 +230,7 @@ estimate_tau_h_internal_tilted_given_fits <- function(Y, A, Qfit, gfit, eta, eta
                                                         pifit = NULL) {
   h_vec <- eta(gfit$g1W)
 
-  # Missing outcomes: Delta = 1 where Y is observed; pi = P(Delta = 1 | A, W).
-  # Without a pifit (no missing outcomes) pi = 1 and nothing changes.
+  # Without missing outcomes, Delta = 1 and pi = 1 for every row
   Delta <- as.integer(!is.na(Y))
   pi1W <- if (is.null(pifit)) rep(1, length(Y)) else pifit$pi1W
   pi0W <- if (is.null(pifit)) rep(1, length(Y)) else pifit$pi0W
@@ -288,10 +288,8 @@ estimate_tau_h_internal_tilted_given_fits <- function(Y, A, Qfit, gfit, eta, eta
 #'   back. `NULL` (default) uses `c(0, 1)` for a binary outcome and the observed
 #'   range of `Y` otherwise. Known limits (e.g. the range of a rating scale)
 #'   can be supplied instead; they must contain every observed `Y`.
-#' @param Q_args,g_args,pi_args Named lists of extra arguments passed ONLY to [fit_Q()] /
+#' @param Q_args,g_args,pi_args Named lists of extra arguments passed only to [fit_Q()] /
 #'   [fit_g()] / [fit_pi()] (e.g. `Q_args = list(cvControl = list(V = 5))` for SL).
-#'   Replaces the old shared `...`, so settings meant for one fit can no longer leak
-#'   into another.
 #'
 #' @section Cross-fitting:
 #' With `cv_folds = V > 1`, rows are split into `V` folds (stratified by
@@ -306,7 +304,7 @@ estimate_tau_h_internal_tilted_given_fits <- function(Y, A, Qfit, gfit, eta, eta
 #' models. Cross-fitting multiplies the nuisance-fitting time by about `V`.
 #'
 #' @section Continuous outcomes:
-#' `Y` may be continuous. Following Fang, He, and Dai (2026, Sec. 3.3.2), `Y` is
+#' `Y` may be continuous. Following Fang and He (2026, Sec. 3.3.2), `Y` is
 #' rescaled to `[0, 1]` using `Ybounds`, the TMLE is computed on that scale
 #' (quasi-binomial outcome model and logistic fluctuation), and the point
 #' estimates, standard errors and confidence limits are multiplied by `b - a`,
@@ -358,13 +356,12 @@ estimate_tau_h_internal_tilted <- function(Y, A, W, eta, eta_dot,
   check_cv_folds(cv_folds, length(Y))
   W <- as.data.frame(W)
 
-  # Continuous outcome: work with Y rescaled to [0, 1]; results are mapped back
-  # at the end (a binary outcome has Ybounds = c(0, 1) and is unchanged).
+  # Analyse a continuous outcome on the [0, 1] scale and map the results back
   Ybounds <- outcome_bounds(Y, Ybounds)
   Y <- rescale_outcome(Y, Ybounds)
 
   if (cv_folds > 1) {
-    # Cross-fitting: out-of-fold predictions of Q, g (and pi); see cross-fitting.R
+    # Out-of-fold predictions of Q, g and pi
     folds <- make_folds(A, cv_folds)
     nuis <- crossfit_nuisance_internal(Y, A, W, folds,
                                        Q_method, Qform, Q_SL.library, Q_args,
@@ -375,7 +372,7 @@ estimate_tau_h_internal_tilted <- function(Y, A, W, eta, eta_dot,
     pifit <- nuis$pifit
   } else {
     folds <- NULL
-    # Q fit on observed outcomes, predicted for all rows; pi fit only if Y has NAs
+    # Q is fit on observed outcomes and predicted for all rows
     Qfit <- fit_Q_observed(Y, A, W, method = Q_method, Qform = Qform,
                            SL.library = Q_SL.library, Q_args = Q_args)
     pifit <- fit_pi_if_missing(Y, A, W, method = pi_method, piform = piform,

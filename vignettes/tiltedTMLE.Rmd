@@ -42,7 +42,7 @@ population for which only covariates $X$ are available. The outcome $Y$ can be
 binary or continuous.
 
 The theory (identification, efficient influence functions and the TMLE
-algorithms) is in Fang, He and Dai, "Targeted Learning for Externally
+algorithms) is in Fang and He, "Targeted Learning for Externally
 Controlled Trials and Beyond", and Fang, "Targeted Learning for Tilted
 Average Treatment Effects".
 
@@ -161,7 +161,7 @@ kept inside `[1e-4, 1 - 1e-4]` throughout the targeting.
 
 ## Continuous outcomes
 
-The outcome can also be continuous. Following Fang, He and Dai (Sec. 3.3.2),
+The outcome can also be continuous. Following Fang and He (Sec. 3.3.2),
 `Y` is rescaled to $[0, 1]$ as $Y^* = (Y - a)/(b - a)$, the TMLE is computed
 for $Y^*$, and the estimate, standard error and confidence limits are
 multiplied by $b - a$, so they are reported on the original scale. By

@@ -1,3 +1,10 @@
+# tiltedTMLE 0.4.0
+
+* Prepared for CRAN: shorter package description, `URL` and `BugReports` fields.
+* Code comments and documentation tidied; three test files renamed to describe what
+  they test. No change in behaviour.
+* The externally-controlled-trial methods paper is cited as Fang and He (2026).
+
 # tiltedTMLE 0.3.1
 
 ## Bug fixes
@@ -28,7 +35,7 @@
 
 * Continuous outcomes. `Y` may now be continuous in `estimate_tau_h_fixed()`,
   `estimate_tau_h_internal_tilted()`, `estimate_tau_h_external_tilted()` and the two
-  full-refit bootstrap functions. Following Fang, He and Dai (2026, Sec. 3.3.2), `Y` is
+  full-refit bootstrap functions. Following Fang and He (2026, Sec. 3.3.2), `Y` is
   rescaled to `[0, 1]` with the new argument `Ybounds` (default: `c(0, 1)` for a binary
   outcome, the observed range otherwise), the TMLE is computed on that scale, and the
   estimates, standard errors and confidence intervals are mapped back to the original

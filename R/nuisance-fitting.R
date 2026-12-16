@@ -1,9 +1,7 @@
-# Run SuperLearner (binomial family by default; gaussian for a rescaled continuous
-# outcome, see fit_Q()). SuperLearner looks up its learners (SL.glm, ...) and the
-# default screening function `All` by NAME, starting from `env`. By default that is the caller, which
-# inside this package cannot see them unless the user has attached SuperLearner with library().
-# Pointing `env` at the SuperLearner namespace finds every built-in learner, and (because a namespace
-# chain ends at the global environment) user-written learners defined in the global environment too.
+# SuperLearner looks up its learners and its default screen `All` by name from
+# `env`. Inside this package the calling frame cannot see them unless the user
+# has attached SuperLearner, so point `env` at its namespace. User-written learners
+# in the global environment are still found.
 run_superlearner <- function(Y, X, SL.library, family = stats::binomial(), ...) {
   dots <- list(...)
   if (is.null(dots$env)) dots$env <- asNamespace("SuperLearner")
@@ -11,7 +9,7 @@ run_superlearner <- function(Y, X, SL.library, family = stats::binomial(), ...) 
           c(list(Y = Y, X = X, family = family, SL.library = SL.library), dots))
 }
 
-# Internal helper: clamp x into [b[1], b[2]]. c(0, 1) is a no-op.
+# Clamp x into [b[1], b[2]]; c(0, 1) leaves probabilities unchanged
 clamp_bounds <- function(x, b) pmin(pmax(x, b[1]), b[2])
 
 #' Fit the outcome regression Q(x, a)
@@ -81,9 +79,8 @@ fit_Q <- function(Y, A, W, method = c("glm", "SL"),
     stop("fit_Q() needs `Y` in [0, 1]. Rescale a continuous outcome first, or use an ",
          "estimate_tau_h_*() function, which does this automatically.", call. = FALSE)
   }
-  # Binary Y: ordinary logistic model. Continuous Y (already rescaled to [0, 1]):
-  # quasi-binomial glm (same logit mean model, no "non-integer successes" warnings)
-  # or gaussian SuperLearner (predictions clamped into [0, 1] below).
+  # A non-binary Y has been rescaled to [0, 1]: the quasi-binomial glm avoids
+  # "non-integer successes" warnings, and gaussian SL predictions are clamped below
   binary <- is_binary_outcome(Y)
 
   if (method == "glm") {

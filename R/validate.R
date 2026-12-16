@@ -1,6 +1,4 @@
-# Internal input checks, called at the top of the three raw-data entry points.
-# Each check stops with a short, specific message instead of letting a bad
-# input silently produce invalid fits.
+# Input checks for the raw-data entry points, with specific error messages
 
 # x must be a 0/1 vector with no NA.
 check_binary <- function(x, name) {
@@ -10,9 +8,8 @@ check_binary <- function(x, name) {
   invisible(TRUE)
 }
 
-# Y must be numeric (0/1 or continuous) with finite values. NA (a missing outcome)
-# is allowed only when allow_missing = TRUE. The range of Y is checked against
-# `Ybounds` later, in outcome_bounds().
+# Y may be binary or continuous; NA marks a missing outcome when allowed.
+# Its range is checked against Ybounds in outcome_bounds().
 check_outcome <- function(Y, allow_missing = FALSE) {
   ok <- (is.numeric(Y) || is.logical(Y)) && all(is.finite(Y[!is.na(Y)])) &&
     (allow_missing || !anyNA(Y))
@@ -33,9 +30,7 @@ check_bounds <- function(b, name) {
   invisible(TRUE)
 }
 
-# Checks for the fixed-h and internally tilted entry points: (Y, A, W).
-# allow_missing_Y = TRUE lets Y contain NA (missing outcomes, Delta = 0). Y may be
-# binary or continuous, and each arm needs some observed outcomes.
+# Checks for the fixed-h and internally tilted estimators
 check_inputs <- function(Y, A, W, gbounds, allow_missing_Y = FALSE) {
   W <- as.data.frame(W)
   if (length(Y) != length(A) || length(Y) != nrow(W)) {
@@ -54,9 +49,8 @@ check_inputs <- function(Y, A, W, gbounds, allow_missing_Y = FALSE) {
   invisible(TRUE)
 }
 
-# Checks for the externally tilted entry point.
-# Y, A are internal-only (length n = sum(D == 1)); D and Ws are pooled (length N).
-# allow_missing_Y = TRUE lets Y contain NA (see check_inputs()).
+# Checks for the externally tilted estimator; Y and A are internal-only,
+# D and Ws are pooled
 check_inputs_external <- function(Y, A, D, Ws, Wg, gbounds, sbounds, allow_missing_Y = FALSE) {
   check_binary(A, "A")
   check_binary(D, "D")

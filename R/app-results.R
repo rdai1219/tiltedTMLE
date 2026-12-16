@@ -1,5 +1,5 @@
-# Results step of the Shiny app, as plain R functions (no shiny code, easy to test).
-# They turn a run's result bundle (run_analysis_main() / run_analysis_bootstrap()) into
+# Results step of the Shiny app. These functions turn a run's result bundle
+# (run_analysis_main(), run_analysis_bootstrap()) into
 # the pieces the results view shows: an estimates table, diagnostics, three plots, a
 # plain-language summary, and an R script that reproduces the analysis.
 # Only summaries are used; the raw data are never part of the bundle.
@@ -154,7 +154,7 @@ reproduction_script <- function(prepared, spec, file_name = "your_data.csv") {
   vec <- function(x) paste0("c(", paste(q(x), collapse = ", "), ")")
   args_txt <- paste(deparse(spec$args, width.cutoff = 70L), collapse = "\n")
 
-  # the tilting functions: a preset, or the user's own formula (written out as functions)
+  # The tilting functions: a preset, or the user's own formula
   tilt_lines <- function(preset_fun) {
     if (spec$estimand != "custom") return(paste0("tilt <- ", preset_fun, "(", q(spec$estimand), ")"))
     v <- spec$custom$var

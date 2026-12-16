@@ -3,8 +3,7 @@
 
 if (!"tiltedTMLE" %in% loadedNamespaces()) library(tiltedTMLE)
 
-# The package's internal helpers used by the modules are made visible in R/00-imports.R,
-# which Shiny loads together with the module files (into the environment they can see).
+# Internal helpers used by the modules are copied in R/00-imports.R
 
 options(shiny.maxRequestSize = 50 * 1024^2)   # allow uploads up to 50 MB
 

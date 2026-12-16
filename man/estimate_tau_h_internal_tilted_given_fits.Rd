@@ -52,7 +52,7 @@ standard error, and Wald 95\% confidence interval; see \code{\link[=tmle_tilted_
 }
 \description{
 MLE/IPW/AIPW here are the un-targeted benchmark estimators of Sec 2.1,
-evaluated at \verb{h = eta(initial fitted g)} -- i.e. NOT re-targeted the
+evaluated at \verb{h = eta(initial fitted g)} -- i.e. not re-targeted the
 way TMLE's \code{g} is. TMLE itself iteratively targets both \code{Q} and \code{g}
 via \code{\link[=tmle_tilted_h]{tmle_tilted_h()}} (Sec 2.3).
 }

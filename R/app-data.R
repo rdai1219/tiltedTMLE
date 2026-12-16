@@ -1,19 +1,9 @@
-# Data step of the Shiny app, as plain R functions (no shiny code here, so they are
-# easy to test). The app's data module calls prepare_analysis_data() and passes the
-# result on to the estimators.
-#
-# What it does, in order:
-#   1. recode binary columns to 0/1 (the user says which value counts as 1),
-#   2. for the external setting, split one pooled table into the objects the package
-#      expects (Y, A for internal rows only; D and Ws for all rows),
-#   3. clean covariates (text -> factor, safe names, drop constant columns),
-#   4. handle missing covariates (add indicators, or stop),
-#   5. build a short summary the app can display (counts only, never raw rows).
-#
-# Missing OUTCOMES need no special step: they stay NA in Y and the estimators handle them.
+# Data step of the Shiny app. prepare_analysis_data() recodes binary columns to
+# 0/1, splits a pooled table into internal and external parts (external setting),
+# cleans the covariates, handles missing covariates, and returns a summary with
+# counts only. Missing outcomes stay NA and are handled by the estimators.
 
-# Distinct non-missing values of x as text, sorted: what the app offers as
-# "the value that counts as 1".
+# Sorted distinct values of x, offered as the value that counts as 1
 binary_levels <- function(x) sort(unique(as.character(x[!is.na(x)])))
 
 # Recode x to 0/1: the value equal to `one` (compared as text) becomes 1, the other
@@ -42,7 +32,7 @@ recode_binary <- function(x, one, name) {
 #             rows are ignored.
 # add_indicators  TRUE: fill missing covariates and add <name>_miss columns
 #                 (see add_missing_indicators()); FALSE: stop if any are missing.
-# h           fixed setting only, REQUIRED: the column holding the pre-specified tilting weights
+# h           fixed setting only (required): the column holding the prespecified weights
 #             h(x), one non-negative number per row (e.g. all 1s gives the plain ATE).
 #
 # Returns a list: setting, Y, A, (W for fixed/internal | Ws and D for external),
@@ -54,7 +44,7 @@ prepare_analysis_data <- function(data, setting = c("fixed", "internal", "extern
   setting <- match.arg(setting)
   data <- as.data.frame(data)
   notes <- character()
-  if (setting != "fixed") h <- NULL            # a weight column only applies to the fixed setting
+  if (setting != "fixed") h <- NULL
 
   # ---- 0. basic column checks ----
   roles <- c(y, a, covariates, if (setting == "external") d, h)
@@ -73,10 +63,10 @@ prepare_analysis_data <- function(data, setting = c("fixed", "internal", "extern
     D <- recode_binary(data[[d]], d_one, "D")
     if (anyNA(D)) stop("`D` must not have missing values.", call. = FALSE)
     if (!all(c(0, 1) %in% D)) stop("`D` must contain both internal and external rows.", call. = FALSE)
-    idx1 <- which(D == 1)                    # internal rows
+    idx1 <- which(D == 1)
   } else {
     D <- NULL
-    idx1 <- seq_len(nrow(data))              # all rows
+    idx1 <- seq_len(nrow(data))
   }
   Y <- recode_binary(data[[y]][idx1], y_one, "Y")   # NA allowed = missing outcome
   A <- recode_binary(data[[a]][idx1], a_one, "A")
@@ -100,8 +90,8 @@ prepare_analysis_data <- function(data, setting = c("fixed", "internal", "extern
   if (renamed) {
     notes <- c(notes, "Some covariate names were changed to valid R names.")
   }
-  # the models use variables called A, Y and Delta internally; a covariate with one of these
-  # names would clash, so rename it
+  # The models use variables named A, Y and Delta, so a covariate with one of
+  # these names is renamed
   clash <- names(W) %in% c("A", "Y", "Delta")
   if (any(clash)) {
     notes <- c(notes, paste0("Covariate(s) ", paste(names(W)[clash], collapse = ", "),
@@ -154,7 +144,7 @@ prepare_analysis_data <- function(data, setting = c("fixed", "internal", "extern
   summary <- list(
     setting = setting,
     n_rows = nrow(data),
-    n_analysis = length(Y),                              # internal rows (or all rows)
+    n_analysis = length(Y),
     n_external = if (setting == "external") sum(D == 0) else NA_integer_,
     n_treated = sum(A == 1), n_control = sum(A == 0),
     n_outcome_missing = n_missing_Y,

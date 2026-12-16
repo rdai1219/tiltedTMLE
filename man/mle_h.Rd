@@ -27,6 +27,6 @@ Qfit <- fit_Q(Y, A, W)
 mle_h(h = rep(1, n), Qfit$Q1W, Qfit$Q0W)
 }
 \seealso{
-\code{\link[=ipw_h]{ipw_h()}}, \code{\link[=aipw_h]{aipw_h()}} for the other Sec 2.1/3.1 benchmark
+\code{\link[=ipw_h]{ipw_h()}}, \code{\link[=aipw_h]{aipw_h()}} for the other benchmark
 estimators, \code{\link[=tmle_h]{tmle_h()}} for the targeted (TMLE) estimator.
 }

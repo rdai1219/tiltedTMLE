@@ -1,10 +1,7 @@
-# Data module: upload a file, map columns, validate. Everything stays in memory;
-# nothing is written to disk by the app. The heavy lifting is done by the plain R
-# function tiltedTMLE:::prepare_analysis_data() (R/app-data.R), so this file is
-# only the user interface.
+# Data module: upload a file, map its columns and check the data. The work is done
+# by prepare_analysis_data() (R/app-data.R). Data are kept in memory only.
 #
-# Returns (from mod_data_server): a reactive holding the prepared data, or an
-# "error" object with a message. Step 3 (settings) and Step 4 (run) will use it.
+# mod_data_server() returns a reactive holding the prepared data or an error object.
 
 # ---- UI pieces ----
 
@@ -61,7 +58,7 @@ mod_data_server <- function(id) {
     output$mapping <- shiny::renderUI({
       ns <- session$ns
       cols <- names(raw())
-      # keep earlier choices when the controls are rebuilt (for example after changing the method)
+      # Keep earlier choices when the controls are rebuilt (e.g. after changing the method)
       keep <- function(id) {
         v <- shiny::isolate(input[[id]])
         if (!is.null(v) && length(v) > 0 && all(v %in% cols)) v else NULL
@@ -72,7 +69,7 @@ mod_data_server <- function(id) {
         shiny::uiOutput(ns("y_one_ui")),
         shiny::selectInput(ns("a"), "Treatment (binary)", cols, selected = keep("a")),
         shiny::uiOutput(ns("a_one_ui")),
-        # method-specific controls stay in place and are only shown when they apply, so a change of
+        # Method-specific controls stay in place and are only shown when they apply, so a change of
         # method never rebuilds (and never resets) the other choices
         shiny::conditionalPanel(
           sprintf("input['%s'] == 'external'", ns("setting")),

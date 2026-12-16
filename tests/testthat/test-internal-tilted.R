@@ -61,10 +61,7 @@ test_that("estimate_tau_h_internal_tilted() point estimates are unbiased on aver
       ests[b] <- out$TMLE
     }
     bias <- mean(ests) - true_tau
-    ## Loose bound: with B = 60 replications this is a sanity check,
-    ## not a precise bias estimate -- just confirms no gross error
-    ## (e.g. a sign flip or wrong nuisance plugged in) survived porting
-    ## into the package.
+    ## Loose bound: with 60 replications this is a sanity check, not a bias estimate
     expect_lt(abs(bias), 0.05, label = paste(est, "bias"))
   }
 })

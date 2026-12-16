@@ -103,7 +103,7 @@ degenerate (all-zero-covariate) fit.
 \code{g1W_int}/\code{g0W_int} (length \code{n}, internal rows only) are used for the
 EIF's term 1 and are held fixed throughout -- \code{g} is fit once,
 upstream, and never re-targeted. \code{g1W_all}/\code{g0W_all} (length \code{N}, \code{g}
-extrapolated onto ALL pooled covariates, including external rows)
+extrapolated onto all pooled covariates, including external rows)
 are needed to evaluate the \code{Q} clever covariate at every row, since
 \verb{Q(Xs,1|D=1)}/\verb{Q(Xs,0|D=1)} must be extrapolated to external
 covariates for Step 2(b)'s clever covariate and the EIF.

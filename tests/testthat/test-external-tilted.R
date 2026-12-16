@@ -45,11 +45,8 @@ test_that("ATE-I exactly matches the plain internal-only TMLE, ignoring external
 })
 
 test_that("sbounds re-clamping prevents the known ATE-E overflow failure mode", {
-  ## Regression test for the specific failure this package's TMLE
-  ## encountered during development: without re-clamping s after every
-  ## fluctuation update, ATE-E's 1/s term can push Q to exactly 0/1 and
-  ## crash fit_eps_h()'s glm() with "NA/NaN/Inf in 'y'". Loop across a
-  ## handful of seeds since the failure was seed-dependent.
+  ## Without re-truncating s after each update, the 1/s term of the ATE-E can push
+  ## Q to exactly 0 or 1 and break the fluctuation glm; the failure depends on the seed.
   for (seed in 100:104) {
     set.seed(seed)
     d <- sim_external_dgp(400, 800)

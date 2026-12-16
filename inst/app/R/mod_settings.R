@@ -1,6 +1,6 @@
 # Settings module: choose the estimand, nuisance learners, truncation and inference
-# options. It does no estimation; it turns the choices into an "analysis plan" with
-# tiltedTMLE:::build_analysis_spec() (R/app-spec.R), which Step 4 will run.
+# options, and turn them into an analysis plan with build_analysis_spec()
+# (R/app-spec.R).
 #
 # mod_settings_server(id, prepared) returns a reactive holding the plan, or an error
 # object (class "spec_error") with a readable message. `prepared` is the reactive
@@ -74,7 +74,7 @@ mod_settings_server <- function(id, prepared) {
         shiny::helpText(paste0("h(x) = eta(", v, "), where ", v, " is the ", what, ". Use only the variable ", v,
                                ", numbers and + - * / ^ ( ) exp log sqrt abs pmin pmax ifelse plogis and comparisons. ",
                                "Examples: 1 (ATE), ", v, " (ATT), 1-", v, " (ATC), ", v, "*(1-", v, ") (ATO).")),
-        # the wrapper stops the surrounding flex layout from squeezing the plot
+        # The wrapper stops the surrounding flex layout from squeezing the plot
         shiny::div(style = "flex: none; min-height: 250px;",
                    shiny::plotOutput(session$ns("eta_plot"), height = "240px", fill = FALSE)))
     })

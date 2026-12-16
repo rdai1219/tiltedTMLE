@@ -1,9 +1,6 @@
-## Tests for review fixes 1-3 (Q bounds, g re-clamp, converged flag).
-## Meant to sit next to the existing tests (uses helper-dgp.R) and to be run
-## against the R_v2/ versions of nuisance-fitting.R, internal-tilted.R,
-## external-tilted.R.
+## Bounds on Q, re-truncation of g, and the stopping rule with its converged flag.
 
-## ---- Fix 1: Q bounds -------------------------------------------------------
+## ---- Bounds on Q ----
 
 test_that("fit_Q() keeps Q inside Qbounds", {
   set.seed(1)
@@ -42,7 +39,7 @@ test_that("TMLE returns finite results even when initial Q is pinned at the boun
   expect_true(is.finite(out$se))
 })
 
-## ---- Fix 2: g re-clamp in the internal loop --------------------------------
+## ---- Re-truncation of g in the internal loop ----
 
 test_that("tmle_tilted_h() keeps targeted g inside gbounds", {
   set.seed(4)
@@ -69,7 +66,7 @@ test_that("estimate_tau_h_internal_tilted() passes gbounds down to the loop", {
   expect_true(all(g >= 0.1 & g <= 0.9))
 })
 
-## ---- Fix 3: shared stopping rule and converged flag ------------------------
+## ---- Stopping rule and converged flag ----
 
 test_that("internal ATE converges in one iteration and reports converged = TRUE", {
   set.seed(6)

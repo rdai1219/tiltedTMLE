@@ -1,4 +1,4 @@
-## Tests for continuous outcomes (added in 0.2.0).
+## Continuous outcomes.
 ## A continuous Y is rescaled to [0, 1] with Ybounds, the TMLE is computed on that
 ## scale, and estimates / SEs / CIs are mapped back to the original scale.
 

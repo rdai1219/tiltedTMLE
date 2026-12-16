@@ -1,4 +1,4 @@
-## SuperLearner must work when the user has NOT attached it with library(SuperLearner):
+## SuperLearner must work when the user has not attached it with library(SuperLearner):
 ## regression test for "object 'All' not found" (SuperLearner looked up its learners and the
 ## default screening function `All` from the package's environment, where they are not visible).
 ## Synthetic data only.
@@ -6,7 +6,7 @@
 skip_on_cran()
 skip_if_not_installed("SuperLearner")
 
-## Make sure SuperLearner is NOT attached while these tests run (put it back afterwards)
+## Make sure SuperLearner is not attached while these tests run (put it back afterwards)
 if ("package:SuperLearner" %in% search()) {
   detach("package:SuperLearner", character.only = TRUE)
   withr::defer(library(SuperLearner), testthat::teardown_env())

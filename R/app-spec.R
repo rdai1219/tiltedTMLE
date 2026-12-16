@@ -1,9 +1,6 @@
-# Settings step of the Shiny app, as plain R functions (no shiny code, easy to test).
-#
-# build_analysis_spec() takes the prepared data (from prepare_analysis_data()) plus
-# the user's choices, checks them, and returns an "analysis plan": exactly which
-# package function to call with which arguments (Step 4 will run it), a short
-# plain-language description, and any warnings.
+# Settings step of the Shiny app. build_analysis_spec() checks the user's choices
+# and returns an analysis plan: the package function to call, its arguments, a
+# short description and any warnings.
 
 # Learners the app offers for SuperLearner, and the R package each one needs.
 SL_PRESETS <- c(SL.glm = NA, SL.mean = NA, SL.glmnet = "glmnet",
@@ -102,8 +99,8 @@ build_analysis_spec <- function(prepared, settings = list()) {
 
   custom <- NULL
   if (method == "fixed") {
-    # the fixed-h bootstrap only refits the target step and always runs; use a cheap
-    # run when the user did not ask for it
+    # The fixed-h bootstrap refits only the targeting step and always runs, so use
+    # a cheap run when the user did not ask for it
     args <- c(common, list(n_boot = if (isTRUE(st$bootstrap)) st$n_boot else 2L))
     fun <- "estimate_tau_h_fixed"
     tilt <- NULL

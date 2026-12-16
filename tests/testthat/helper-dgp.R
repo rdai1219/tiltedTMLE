@@ -1,6 +1,4 @@
-## Shared data-generating-process helpers for tests, mirroring the DGPs
-## in codes/run_internal_tilted_sec4_1.R (Sec 4.1 of the reference
-## paper) and codes/run_external_tilted_sec4_2.R (Sec 4.2).
+## Data-generating processes of Fang (2026), Sec. 4.1 (internal) and Sec. 4.2 (external)
 
 sim_internal_dgp <- function(n = 400) {
   true_g_fn <- function(X1, X2, X3) stats::plogis(1.0 * X1 - 0.8 * X2 + 0.8 * X3)

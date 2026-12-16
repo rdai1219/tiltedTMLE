@@ -64,7 +64,7 @@ standard error, and Wald 95\% confidence interval; see \code{\link[=tmle_externa
 }
 \description{
 MLE/IPW here are the un-targeted benchmark estimators of Sec 3.1,
-evaluated at \verb{h = eta(initial fitted s)} -- i.e. NOT re-targeted the
+evaluated at \verb{h = eta(initial fitted s)} -- i.e. not re-targeted the
 way TMLE's \code{s} is -- and computed on the internal (\code{D = 1}) rows
 only, since \code{Y}/\code{A} are only observed there. No AIPW benchmark is
 defined in Sec 3, so none is included here.
@@ -74,7 +74,7 @@ Length contract: \code{Y}, \code{A} are length \code{n} (internal rows only); \c
 \code{sfit$g1W}, \code{g1W_all} are length \code{N} (pooled); \code{gfit$g1W} is length
 \code{n} (fit on internal rows only); \code{Qfit$Q1W}/\code{Q0W} must be length \code{N}
 -- i.e. the outcome regression fit on internal rows but with
-predictions EXTRAPOLATED onto all \code{N} pooled covariates (see
+predictions extrapolated onto all \code{N} pooled covariates (see
 \code{\link[=predict_Qhat]{predict_Qhat()}} and \code{\link[=estimate_tau_h_external_tilted]{estimate_tau_h_external_tilted()}}).
 }
 \examples{

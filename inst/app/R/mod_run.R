@@ -1,10 +1,9 @@
 # Run module: a "Run analysis" button that starts the plan in a background R process.
 #   stage 1 (main fit, seconds)  -> results appear straight away
 #   stage 2 (bootstrap, if on)   -> added when it finishes
-# The calculations live in R/app-run.R; this file is only the user interface.
-# Everything stays in memory. One run at a time per session.
+# The calculations are in R/app-run.R. Everything stays in memory; one run at a time.
 #
-# mod_run_server(id, prepared, spec) returns a list of reactives for Step 5:
+# mod_run_server(id, prepared, spec) returns a list of reactives:
 #   main()  the stage-1 result bundle (or a "run_error"),
 #   boot()  the stage-2 bootstrap result (or a "run_error"; NULL if not requested),
 #   inputs() the frozen data + plan the run used.

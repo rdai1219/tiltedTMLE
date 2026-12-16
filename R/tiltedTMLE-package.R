@@ -2,7 +2,7 @@
 #'
 #' Implements targeted maximum likelihood estimators (TMLE) for a broad
 #' class of tilted average treatment effect (ATE) estimands, covering two
-#' related but distinct tilting-function settings. Fang, He, and Dai,
+#' related but distinct tilting-function settings. Fang and He,
 #' "Targeted Learning for Externally Controlled Trials and Beyond" (AbbVie,
 #' 2026), treats the tilting function `h(x)` as a known, fixed weight
 #' prespecified by the user, estimated with a single targeting step. Fang,
@@ -38,7 +38,7 @@
 #' outcome regression.
 #'
 #' @references
-#' Fang, He, and Dai, "Targeted Learning for Externally Controlled Trials
+#' Fang and He, "Targeted Learning for Externally Controlled Trials
 #' and Beyond" (AbbVie, 2026).
 #'
 #' Fang, "Targeted Learning for Tilted Average Treatment Effects" (AbbVie, 2026).

@@ -1,11 +1,11 @@
-# Custom tilting functions for the Shiny app, as plain R functions (no shiny code, easy to test).
+# Custom tilting functions for the Shiny app.
 #
 # The estimators take a tilting function eta (of the treatment propensity g for the internal
 # method, or of the selection propensity s for the external method) and its derivative eta_dot.
 # The four named estimands (ATE, ATT, ATC, ATO) are just presets; this file lets the user type
 # their own eta, for example  g * (1 - g)  for the overlap weights.
 #
-# Because the text is typed by a user, it is NOT evaluated as ordinary R code. It must use only
+# Because the text is typed by a user, it is not evaluated as ordinary R code. It must use only
 # the one variable (g or s), numbers and a short list of arithmetic / math functions; anything
 # else is rejected before evaluation.
 
@@ -77,7 +77,7 @@ make_tilt <- function(eta_text, deta_text = "", var = "g") {
   eta <- tilt_function(eta_expr, var)
   eta_dot <- tilt_function(deta_expr, var)
 
-  # sanity checks on a grid of probabilities
+  # Check eta and its derivative on a grid of probabilities
   grid <- seq(0.01, 0.99, by = 0.01)
   e <- suppressWarnings(eta(grid)); d <- suppressWarnings(eta_dot(grid))   # NaN warnings become the messages below
   if (anyNA(e) || any(!is.finite(e))) stop("eta(", var, ") is not finite for some ", var, " in (0, 1).", call. = FALSE)

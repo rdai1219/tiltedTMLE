@@ -1,7 +1,6 @@
-## Tests for review items 4-5 (fixed-h warning, input validation).
-## Uses helper-dgp.R; run against the R_v2/ copies (incl. validate.R).
+## Fixed-h warning and input validation.
 
-## ---- Item 4: warning when h is a function of the fitted g ------------------
+## ---- Warning when h is a function of the fitted g ----
 
 test_that("estimate_tau_h_fixed() warns when h is a function of fitted g", {
   set.seed(1)
@@ -24,14 +23,14 @@ test_that("warn_fn_h = FALSE silences the warning, and a numeric h never warns",
   )
 })
 
-## ---- Item 5: input validation ----------------------------------------------
+## ---- Input validation ----
 
 test_that("non-numeric/infinite Y and missing A are rejected by all entry points", {
   set.seed(3)
   d <- sim_internal_dgp(100)
   spec <- tilt_spec("ATT")
 
-  ## Y may be continuous since 0.2.0, so a value of 2 is now valid; Inf is not
+  ## A continuous value such as 2 is a valid Y; Inf is not
   Y_bad <- d$Y; Y_bad[1] <- Inf
   A_na  <- d$A; A_na[1] <- NA
 

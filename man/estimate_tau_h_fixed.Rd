@@ -71,10 +71,8 @@ back. \code{NULL} (default) uses \code{c(0, 1)} for a binary outcome and the obs
 range of \code{Y} otherwise. Known limits (e.g. the range of a rating scale)
 can be supplied instead; they must contain every observed \code{Y}.}
 
-\item{Q_args, g_args, pi_args}{Named lists of extra arguments passed ONLY to \code{\link[=fit_Q]{fit_Q()}} /
-\code{\link[=fit_g]{fit_g()}} / \code{\link[=fit_pi]{fit_pi()}} (e.g. \code{Q_args = list(cvControl = list(V = 5))} for SL).
-Replaces the old shared \code{...}, so settings meant for one fit can no longer leak
-into another.}
+\item{Q_args, g_args, pi_args}{Named lists of extra arguments passed only to \code{\link[=fit_Q]{fit_Q()}} /
+\code{\link[=fit_g]{fit_g()}} / \code{\link[=fit_pi]{fit_pi()}} (e.g. \code{Q_args = list(cvControl = list(V = 5))} for SL).}
 }
 \value{
 See \code{\link[=estimate_tau_h_fixed_given_fits]{estimate_tau_h_fixed_given_fits()}}.
@@ -102,7 +100,7 @@ models. Cross-fitting multiplies the nuisance-fitting time by about \code{V}.
 
 \section{Continuous outcomes}{
 
-\code{Y} may be continuous. Following Fang, He, and Dai (2026, Sec. 3.3.2), \code{Y} is
+\code{Y} may be continuous. Following Fang and He (2026, Sec. 3.3.2), \code{Y} is
 rescaled to \verb{[0, 1]} using \code{Ybounds}, the TMLE is computed on that scale
 (quasi-binomial outcome model and logistic fluctuation), and the point
 estimates, standard errors and confidence limits are multiplied by \code{b - a},
@@ -117,7 +115,7 @@ stay on the rescaled \verb{[0, 1]} scale. A binary outcome is not rescaled.
 Let \code{Delta = 1} if \code{Y} is observed. \code{Q} is fit on the observed rows and predicted
 for all rows; the missingness propensity \verb{pi_a(W) = P(Delta = 1 | A = a, W)} is fit
 with \code{\link[=fit_pi]{fit_pi()}}; and \code{g} is replaced by \code{g * pi} in the clever covariate and the
-EIF (see the Remark on missing data in Fang, He, and Dai, 2026). \code{A} and \code{W} must
+EIF (see the Remark on missing data in Fang and He, 2026). \code{A} and \code{W} must
 be complete; see \code{\link[=add_missing_indicators]{add_missing_indicators()}} for missing covariates.
 }
 
@@ -138,7 +136,7 @@ out_att <- estimate_tau_h_fixed(Y, A, W, h = function(g1W, g0W) g1W, n_boot = 50
 out_att$TMLE
 }
 \references{
-Fang, He, and Dai, "Targeted Learning for Externally
+Fang and He, "Targeted Learning for Externally
 Controlled Trials and Beyond" (AbbVie, 2026).
 }
 \seealso{
