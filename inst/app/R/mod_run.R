@@ -33,7 +33,7 @@ mod_run_server <- function(id, prepared, spec) {
     inputs <- shiny::reactiveVal(NULL)       # data and plan frozen at click time
     started <- shiny::reactiveVal(NULL)
     boot_wanted <- shiny::reactive({
-      i <- inputs(); !is.null(i) && i$spec$bootstrap$on && i$spec$method != "fixed"
+      i <- inputs(); !is.null(i) && i$spec$bootstrap$on
     })
 
     shiny::observeEvent(input$run, {
@@ -43,6 +43,11 @@ mod_run_server <- function(id, prepared, spec) {
       }
       if (identical(boot_task$status(), "running")) {
         shiny::showNotification("The previous bootstrap is still running.", type = "warning"); return()
+      }
+      # A blank seed is drawn now and kept in the plan, so the R script reproduces the run
+      if (is.na(s$seed)) {
+        s$seed <- sample.int(1e6, 1)
+        s$description <- sub("^Random seed: .*", paste0("Random seed: ", s$seed, " (chosen at random)"), s$description)
       }
       inputs(list(prepared = p, spec = s))   # freeze: later edits do not affect this run
       started(Sys.time())

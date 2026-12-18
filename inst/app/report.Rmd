@@ -59,8 +59,8 @@ plot_weights(main)
 ```{r notes, results = "asis"}
 notes <- c(main$warnings,
            if (!is.null(boot) && !inherits(boot, "run_error"))
-             paste0("Bootstrap: ", boot$n_failed, " failed and ", boot$n_nonconverged,
-                    " non-converged resample(s) of ", length(boot$estimates), "."))
+             paste0("Bootstrap: ", length(boot$estimates), " resamples (", boot$n_failed, " failed), ",
+                    "nuisance models ", if (isTRUE(boot$refit)) "refit" else "held fixed", "."))
 if (length(notes) > 0) cat("## Warnings and notes\n\n", paste0("- ", notes), sep = "\n")
 ```
 

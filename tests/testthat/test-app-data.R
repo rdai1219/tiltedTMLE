@@ -46,8 +46,9 @@ test_that("fixed/internal setting: recoding, covariates and summary", {
   expect_equal(p$summary$n_treated + p$summary$n_control, 120)
   expect_true(any(grepl("valid R names", p$notes)))
   ## the result is directly usable by an estimator
-  out <- estimate_tau_h_fixed(p$Y, p$A, p$W, h = rep(1, length(p$Y)), n_boot = 5)
-  expect_true(is.finite(out$TMLE))
+  out <- tTMLE_h(p$Y, p$A, p$W, h = rep(1, length(p$Y)), family = "binomial",
+                 Qform = "Y ~ .", gform = "A ~ .")
+  expect_true(is.finite(out$estimates$psi))
 })
 
 test_that("missing outcomes are kept as NA and noted", {
@@ -96,19 +97,22 @@ test_that("constant covariates are dropped with a note", {
                "all were constant")
 })
 
-test_that("external setting: one table is split into internal-only Y, A and pooled Ws, D", {
+test_that("external setting: pooled Y, A, W and D, with Y and A missing for external rows", {
   df <- make_app_df(120, external = TRUE)
+  df$arm[df$source == "external"] <- "Control"          # ignored: external rows carry no treatment
   p <- prepare_analysis_data(df, "external", "outcome", "arm", c("age", "sex"), "Yes", "Treated",
                              d = "source", d_one = "trial")
-  idx1 <- which(p$D == 1)
-  expect_length(p$Y, 60); expect_length(p$A, 60)             # internal rows only
-  expect_equal(nrow(p$Ws), 120); expect_length(p$D, 120)     # pooled
-  expect_equal(p$Y, as.integer(df$outcome[idx1] == "Yes"))
+  int <- which(p$D == 1)
+  expect_length(p$Y, 120); expect_length(p$A, 120); expect_length(p$D, 120)
+  expect_equal(nrow(p$W), 120)
+  expect_true(all(is.na(p$Y[-int])) && all(is.na(p$A[-int])))
+  expect_equal(p$Y[int], as.integer(df$outcome[int] == "Yes"))
   expect_equal(p$summary$n_external, 60)
+  expect_equal(p$summary$n_analysis, 60)
   ## and it runs through the external estimator
-  spec <- tilt_spec_external("ATE-O")
-  out <- estimate_tau_h_external_tilted(p$Y, p$A, p$D, p$Ws, spec$eta, spec$eta_dot)
-  expect_true(is.finite(out$TMLE))
+  out <- tTMLE_ex(p$Y, p$A, p$W, p$D, h = "ATE-O", family = "binomial",
+                  Qform = "Y ~ .", gform = "A ~ .", sform = "D ~ .")
+  expect_true(is.finite(out$estimates$psi))
 })
 
 test_that("external setting: blank Y on external rows is fine, blank Y on internal rows is a missing outcome", {
@@ -134,15 +138,16 @@ test_that("external setting: checks on D and on factor levels", {
                "only in external rows")
 })
 
-test_that("covariates named like the models' internal variables (A, Y, Delta) are renamed", {
+test_that("covariates named like the models' variables (Y, A, D, Delta) are renamed", {
   df <- make_app_df()
   df$A <- rnorm(nrow(df)); df$Y <- rnorm(nrow(df))
   p <- prep_fx(df, "outcome", "arm", c("age", "A", "Y"), "Yes", "Treated")
   expect_true(all(c("A_cov", "Y_cov") %in% names(p$W)))
   expect_false(any(c("A", "Y") %in% names(p$W)))
   expect_true(any(grepl("renamed", p$notes)))
-  out <- estimate_tau_h_fixed(p$Y, p$A, p$W, h = rep(1, length(p$Y)), n_boot = 3)
-  expect_true(is.finite(out$TMLE))
+  out <- tTMLE_h(p$Y, p$A, p$W, h = rep(1, length(p$Y)), family = "binomial",
+                 Qform = "Y ~ .", gform = "A ~ .")
+  expect_true(is.finite(out$estimates$psi))
 })
 
 test_that("fixed setting: the weight column is required, checked, and summarised", {

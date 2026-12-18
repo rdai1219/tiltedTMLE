@@ -29,7 +29,7 @@ test_that("results module renders summary, table, diagnostics and script for a f
     expect_match(as.character(output$tabs$html), "Reproduce &amp; report|Reproduce & report")
     expect_match(as.character(output$summary$html), "ATT")
     expect_match(as.character(output$table), "TMLE")
-    expect_match(output$script, "estimate_tau_h_internal_tilted")
+    expect_match(output$script, "tTMLE_in(Y, A, W,", fixed = TRUE)
     expect_match(as.character(output$diag_table), "Effective sample size")
   })
 })

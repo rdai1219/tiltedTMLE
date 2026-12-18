@@ -1,49 +1,35 @@
-#' tiltedTMLE: Targeted Maximum Likelihood Estimation for Tilted Average Treatment Effects
+#' tiltedTMLE: Targeted Maximum Likelihood Estimation of Tilted Average Treatment Effects
 #'
-#' Implements targeted maximum likelihood estimators (TMLE) for a broad
-#' class of tilted average treatment effect (ATE) estimands, covering two
-#' related but distinct tilting-function settings. Fang and He,
-#' "Targeted Learning for Externally Controlled Trials and Beyond" (AbbVie,
-#' 2026), treats the tilting function `h(x)` as a known, fixed weight
-#' prespecified by the user, estimated with a single targeting step. Fang,
-#' "Targeted Learning for Tilted Average Treatment Effects" (AbbVie, 2026),
-#' instead treats `h(x)` as a known function of an unknown nuisance
-#' function that must itself be estimated and iteratively targeted
-#' alongside the outcome regression.
-#'
-#' The outcome may be binary (`0`/`1`) or continuous. A continuous outcome is
-#' rescaled to `[0, 1]` (see the `Ybounds` argument of the entry points), the
-#' TMLE is computed on that scale, and results are reported on the original
-#' scale.
-#'
-#' @section Fixed/precomputed tilting functions:
-#' [estimate_tau_h_fixed()] / [tmle_h()]: `h(x)` is either a fixed, precomputed
-#' vector (e.g. `h(x) = 1` for the ATE), or a function evaluated once at
-#' the fitted propensity score and never re-targeted (e.g. `h(x) =` the
-#' estimated propensity score itself for the ATT).
-#'
-#' @section Internally tilted estimands:
-#' [estimate_tau_h_internal_tilted()] / [tmle_tilted_h()]: ATE, ATT, ATC, ATO,
-#' obtained by tilting the ATE by `h(x) = eta(g(x))`, a known function of
-#' the treatment propensity score `g(x)`, within a single study population
-#' (see [tilt_spec()]). `g(x)` is iteratively targeted alongside the
-#' outcome regression.
-#'
-#' @section Externally tilted estimands:
-#' [estimate_tau_h_external_tilted()] / [tmle_external_tilted_h()]:
-#' ATE-I, ATE-E, ATE-O, obtained by tilting by `h(x) = eta(s(x))`, a known
-#' function of the selection propensity score `s(x)` between an internal
-#' trial population and an external covariate-only population (see
-#' [tilt_spec_external()]). `s(x)` is iteratively targeted alongside the
-#' outcome regression.
+#' A tilted average treatment effect averages the conditional treatment effect over a
+#' target population defined by a tilting function \eqn{h},
+#' \deqn{\tau_h = E[h(W)\{Q(1, W) - Q(0, W)\}] / E\{h(W)\},}
+#' with \eqn{Q(a, W) = E(Y \mid A = a, W)}. The package provides targeted maximum
+#' likelihood estimators for three kinds of tilting function, with arguments that follow
+#' the `tmle()` function of the \pkg{tmle} package:
+#' \describe{
+#'   \item{[tTMLE_in()]}{\eqn{h} is a function of the propensity score: the average
+#'     treatment effect (ATE), the effect on the treated (ATT), on the controls (ATC), in
+#'     the overlap population (ATO), or a user-defined function (Fang, 2026).}
+#'   \item{[tTMLE_ex()]}{\eqn{h} is a function of the selection score that relates an
+#'     internal study to an external sample with covariates only: the effect in the
+#'     internal (ATE-I), external (ATE-E) or overlap (ATE-O) population, or a
+#'     user-defined function (Fang, 2026).}
+#'   \item{[tTMLE_h()]}{\eqn{h} is prespecified: a vector of weights or a function of the
+#'     covariates (Fang and He, 2026).}
+#' }
+#' The three functions return an object of class `"tTMLE"` with [print()][tTMLE-methods]
+#' and [summary()][tTMLE-methods] methods. Outcomes may be binary or continuous and
+#' missing at random. [add_missing_indicators()] prepares covariates with missing values,
+#' and [run_app()] starts a Shiny application.
 #'
 #' @references
-#' Fang and He, "Targeted Learning for Externally Controlled Trials
-#' and Beyond" (AbbVie, 2026).
+#' Fang, Y. (2026). Targeted learning for tilted average treatment effects.
 #'
-#' Fang, "Targeted Learning for Tilted Average Treatment Effects" (AbbVie, 2026).
+#' Fang, Y. and He, W. (2026). Targeted learning for externally controlled trials and
+#' beyond.
 #'
-#' @seealso [estimate_tau_h_fixed()], [estimate_tau_h_internal_tilted()],
-#'   [estimate_tau_h_external_tilted()], the three top-level entry points.
+#' Gruber, S. and van der Laan, M. J. (2012). tmle: An R package for targeted maximum
+#' likelihood estimation. *Journal of Statistical Software*, 51(13), 1--35.
+#'
 #' @keywords internal
 "_PACKAGE"

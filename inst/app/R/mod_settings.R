@@ -33,13 +33,13 @@ mod_settings_ui <- function(id) {
     shiny::conditionalPanel(
       sprintf("input['%s']", ns("bootstrap")),
       shiny::numericInput(ns("n_boot"), "Number of resamples", 200, min = 20, max = 5000, step = 50),
-      shiny::numericInput(ns("seed"), "Random seed (blank = random)", NA)),
+      shiny::checkboxInput(ns("boot_refit"), "Refit the nuisance models in each resample (slower)", TRUE)),
     shiny::numericInput(ns("conf_level"), "Confidence level", 0.95, min = 0.5, max = 0.999, step = 0.01),
+    shiny::numericInput(ns("seed"), "Random seed (blank = chosen at random and reported)", NA),
     shiny::tags$details(
       shiny::tags$summary("Advanced"),
       shiny::numericInput(ns("g_lower"), "Treatment propensity: lower truncation bound (0 = none)", 0.025, min = 0, max = 0.49, step = 0.005),
       shiny::uiOutput(ns("s_lower_ui")),
-      shiny::uiOutput(ns("pi_lower_ui")),
       shiny::numericInput(ns("max_iter"), "Maximum targeting iterations (tilted methods)", 50, min = 1),
       shiny::numericInput(ns("tol"), "Convergence tolerance (tilted methods)", 1e-6, min = 1e-12))
   )
@@ -97,10 +97,6 @@ mod_settings_server <- function(id, prepared) {
       shiny::req(ok_data()$summary$n_outcome_missing > 0)
       learner_ui(session$ns, "pi", "Missing-outcome model")
     })
-    output$pi_lower_ui <- shiny::renderUI({
-      shiny::req(ok_data()$summary$n_outcome_missing > 0)
-      shiny::numericInput(session$ns("pi_lower"), "Missing-outcome propensity: lower bound", 0.025, min = 0, max = 0.49, step = 0.005)
-    })
 
     # Build the plan whenever data or settings change
     spec <- shiny::reactive({
@@ -110,8 +106,9 @@ mod_settings_server <- function(id, prepared) {
                  g_method = input$g_method, g_library = input$g_library,
                  s_method = input$s_method, s_library = input$s_library,
                  pi_method = input$pi_method, pi_library = input$pi_library,
-                 g_lower = input$g_lower, s_lower = input$s_lower, pi_lower = input$pi_lower,
-                 bootstrap = isTRUE(input$bootstrap), n_boot = input$n_boot, seed = input$seed,
+                 g_lower = input$g_lower, s_lower = input$s_lower,
+                 bootstrap = isTRUE(input$bootstrap), n_boot = input$n_boot, boot_refit = input$boot_refit,
+                 seed = input$seed,
                  conf_level = input$conf_level, max_iter = input$max_iter, tol = input$tol)
       st <- Filter(Negate(is.null), st)           # inputs not shown yet fall back to defaults
       tryCatch(build_analysis_spec(p, st),

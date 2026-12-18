@@ -1,7 +1,7 @@
 # Data step of the Shiny app. prepare_analysis_data() recodes binary columns to
-# 0/1, splits a pooled table into internal and external parts (external setting),
-# cleans the covariates, handles missing covariates, and returns a summary with
-# counts only. Missing outcomes stay NA and are handled by the estimators.
+# 0/1, marks internal and external rows (external setting), cleans the covariates,
+# handles missing covariates, and returns a summary with counts only. Missing outcomes
+# stay NA and are handled by the estimators.
 
 # Sorted distinct values of x, offered as the value that counts as 1
 binary_levels <- function(x) sort(unique(as.character(x[!is.na(x)])))
@@ -28,15 +28,14 @@ recode_binary <- function(x, one, name) {
 # y, a        column names of the outcome and the treatment; y_one, a_one = value that is 1.
 # covariates  column names of the covariates.
 # d, d_one    external setting only: column marking internal (1) vs external (0) rows.
-#             Y and A are read from the internal rows only; their values on external
-#             rows are ignored.
+#             Y and A are read from the internal rows only and are NA on external rows.
 # add_indicators  TRUE: fill missing covariates and add <name>_miss columns
 #                 (see add_missing_indicators()); FALSE: stop if any are missing.
 # h           fixed setting only (required): the column holding the prespecified weights
 #             h(x), one non-negative number per row (e.g. all 1s gives the plain ATE).
 #
-# Returns a list: setting, Y, A, (W for fixed/internal | Ws and D for external),
-# h (fixed setting only: the weight vector), summary (counts only) and notes
+# Returns a list: setting, Y, A, W (one entry or row per subject), D (external
+# setting), h (fixed setting: the weight vector), summary (counts only) and notes
 # (messages to show the user).
 prepare_analysis_data <- function(data, setting = c("fixed", "internal", "external"),
                                   y, a, covariates, y_one, a_one,
@@ -68,9 +67,12 @@ prepare_analysis_data <- function(data, setting = c("fixed", "internal", "extern
     D <- NULL
     idx1 <- seq_len(nrow(data))
   }
-  Y <- recode_binary(data[[y]][idx1], y_one, "Y")   # NA allowed = missing outcome
-  A <- recode_binary(data[[a]][idx1], a_one, "A")
-  if (anyNA(A)) stop("`A` (treatment) must not have missing values.", call. = FALSE)
+  Y1 <- recode_binary(data[[y]][idx1], y_one, "Y")   # NA allowed = missing outcome
+  A1 <- recode_binary(data[[a]][idx1], a_one, "A")
+  if (anyNA(A1)) stop("`A` (treatment) must not have missing values.", call. = FALSE)
+  Y <- A <- rep(NA_integer_, nrow(data))           # external rows stay NA
+  Y[idx1] <- Y1
+  A[idx1] <- A1
 
   # ---- 1b. fixed setting: optional pre-specified weights h(x) ----
   h_vec <- NULL
@@ -90,9 +92,9 @@ prepare_analysis_data <- function(data, setting = c("fixed", "internal", "extern
   if (renamed) {
     notes <- c(notes, "Some covariate names were changed to valid R names.")
   }
-  # The models use variables named A, Y and Delta, so a covariate with one of
+  # The models use variables named Y, A, D and Delta, so a covariate with one of
   # these names is renamed
-  clash <- names(W) %in% c("A", "Y", "Delta")
+  clash <- names(W) %in% c("Y", "A", "D", "Delta")
   if (any(clash)) {
     notes <- c(notes, paste0("Covariate(s) ", paste(names(W)[clash], collapse = ", "),
                              " renamed (added _cov) because the name is used internally."))
@@ -136,7 +138,7 @@ prepare_analysis_data <- function(data, setting = c("fixed", "internal", "extern
   }
 
   # ---- 4. summary: counts only, never raw rows ----
-  n_missing_Y <- sum(is.na(Y))
+  n_missing_Y <- sum(is.na(Y1))
   if (n_missing_Y > 0) {
     notes <- c(notes, paste0(n_missing_Y, " missing outcome(s): assumed missing at random given treatment ",
                              "and covariates; the estimators adjust for this automatically."))
@@ -144,12 +146,12 @@ prepare_analysis_data <- function(data, setting = c("fixed", "internal", "extern
   summary <- list(
     setting = setting,
     n_rows = nrow(data),
-    n_analysis = length(Y),
+    n_analysis = length(idx1),
     n_external = if (setting == "external") sum(D == 0) else NA_integer_,
-    n_treated = sum(A == 1), n_control = sum(A == 0),
+    n_treated = sum(A1 == 1), n_control = sum(A1 == 0),
     n_outcome_missing = n_missing_Y,
-    outcome_missing_by_arm = c(control = sum(is.na(Y[A == 0])), treated = sum(is.na(Y[A == 1]))),
-    outcome_mean_observed = mean(Y, na.rm = TRUE),
+    outcome_missing_by_arm = c(control = sum(is.na(Y1[A1 == 0])), treated = sum(is.na(Y1[A1 == 1]))),
+    outcome_mean_observed = mean(Y1, na.rm = TRUE),
     h = if (is.null(h_vec)) NULL else list(min = min(h_vec), mean = mean(h_vec), max = max(h_vec),
                                            ess = effective_sample_size(h_vec)),
     covariates = names(W),
@@ -159,13 +161,9 @@ prepare_analysis_data <- function(data, setting = c("fixed", "internal", "extern
   mapping <- list(setting = setting, y = y, y_one = y_one, a = a, a_one = a_one, covariates = covariates,
                   d = d, d_one = d_one, h = h, add_indicators = add_indicators,
                   dropped_constant = dropped_constant)
-  out <- list(setting = setting, Y = Y, A = A, summary = summary, notes = notes, mapping = mapping)
-  if (setting == "external") {
-    out$D <- D
-    out$Ws <- W                    # pooled covariates, all rows (internal rows are which(D == 1))
-  } else {
-    out$W <- W
-  }
+  out <- list(setting = setting, Y = Y, A = A, W = W, summary = summary, notes = notes,
+              mapping = mapping)
+  if (setting == "external") out$D <- D
   if (setting == "fixed") out$h <- h_vec
   out
 }

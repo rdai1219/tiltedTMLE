@@ -1,80 +1,80 @@
-## Data-generating processes of Fang (2026), Sec. 4.1 (internal) and Sec. 4.2 (external)
+## Simulated data for the tests, with the true value of each estimand.
 
-sim_internal_dgp <- function(n = 400) {
-  true_g_fn <- function(X1, X2, X3) stats::plogis(1.0 * X1 - 0.8 * X2 + 0.8 * X3)
-  true_Q_fn <- function(X1, X2, X3, A) {
-    gX <- true_g_fn(X1, X2, X3)
-    stats::plogis(-0.4 + 0.7 * X1 - 0.5 * X2 + 0.6 * X3 + A * (-0.2 + 1.0 * gX))
-  }
-  X1 <- stats::rnorm(n)
-  X2 <- stats::rnorm(n)
-  X3 <- stats::rbinom(n, 1, 0.5)
-  gX <- true_g_fn(X1, X2, X3)
-  A <- stats::rbinom(n, 1, gX)
-  Q <- true_Q_fn(X1, X2, X3, A)
-  Y <- stats::rbinom(n, 1, Q)
-  list(Y = Y, A = A, W = data.frame(X1 = X1, X2 = X2, X3 = X3))
+## Single study, binary outcome (Fang, 2026, Sec. 4.1). The outcome regression is not
+## a main-terms model, so consistency relies on the correct propensity score model
+## A ~ X1 + X2 + X3.
+sim_internal <- function(n) {
+  W <- data.frame(X1 = stats::rnorm(n), X2 = stats::rnorm(n), X3 = stats::rbinom(n, 1, 0.5))
+  g <- g_internal(W)
+  A <- stats::rbinom(n, 1, g)
+  Y <- stats::rbinom(n, 1, Q_internal(A, W))
+  list(Y = Y, A = A, W = W)
+}
+g_internal <- function(W) stats::plogis(0.8 * W$X1 - 0.6 * W$X2 + 0.6 * W$X3)
+Q_internal <- function(A, W) {
+  stats::plogis(-0.4 + 0.7 * W$X1 - 0.5 * W$X2 + 0.6 * W$X3 + A * (-0.2 + g_internal(W)))
+}
+truth_internal <- function(eta, M = 2e5) {
+  W <- withr::with_seed(11, data.frame(X1 = stats::rnorm(M), X2 = stats::rnorm(M),
+                                       X3 = stats::rbinom(M, 1, 0.5)))
+  h <- eta(g_internal(W))
+  sum(h * (Q_internal(1, W) - Q_internal(0, W))) / sum(h)
 }
 
-approximate_true_tau_internal <- function(eta, n_large = 2e5, seed = 20270101) {
-  true_g_fn <- function(X1, X2, X3) stats::plogis(1.0 * X1 - 0.8 * X2 + 0.8 * X3)
-  true_Q_fn <- function(X1, X2, X3, A) {
-    gX <- true_g_fn(X1, X2, X3)
-    stats::plogis(-0.4 + 0.7 * X1 - 0.5 * X2 + 0.6 * X3 + A * (-0.2 + 1.0 * gX))
-  }
-  set.seed(seed)
-  X1 <- stats::rnorm(n_large)
-  X2 <- stats::rnorm(n_large)
-  X3 <- stats::rbinom(n_large, 1, 0.5)
-  gX <- true_g_fn(X1, X2, X3)
-  Q1 <- true_Q_fn(X1, X2, X3, 1)
-  Q0 <- true_Q_fn(X1, X2, X3, 0)
-  eta_g <- eta(gX)
-  sum(eta_g * (Q1 - Q0)) / sum(eta_g)
+## Internal study plus external sample, pooled: Y and A are NA for external subjects.
+## Each subject is internal with probability s(W). The outcome regression is not a
+## main-terms model, so consistency relies on the propensity and selection score models
+## A ~ X1 + X2 and D ~ X1 + X2 + X3.
+sim_external <- function(N) {
+  W <- data.frame(X1 = stats::rnorm(N), X2 = stats::rnorm(N), X3 = stats::rbinom(N, 1, 0.5))
+  D <- stats::rbinom(N, 1, s_external(W))
+  int <- D == 1
+  Y <- A <- rep(NA_integer_, N)
+  A[int] <- stats::rbinom(sum(int), 1, stats::plogis(-0.2 + 0.4 * W$X1[int] - 0.3 * W$X2[int]))
+  Y[int] <- stats::rbinom(sum(int), 1, Q_external(A[int], W[int, ]))
+  list(Y = Y, A = A, W = W, D = D)
+}
+s_external <- function(W) stats::plogis(0.2 + 0.6 * W$X1 - 0.5 * W$X2 + 0.4 * W$X3)
+Q_external <- function(A, W) {
+  stats::plogis(-0.4 + 0.7 * W$X1 - 0.4 * W$X2 + 0.5 * W$X3 + A * (0.2 + 1.2 * (1 - s_external(W))))
+}
+truth_external <- function(eta, M = 2e5) {
+  W <- withr::with_seed(12, data.frame(X1 = stats::rnorm(M), X2 = stats::rnorm(M),
+                                       X3 = stats::rbinom(M, 1, 0.5)))
+  s <- s_external(W)
+  w <- s * eta(s)
+  sum(w * (Q_external(1, W) - Q_external(0, W))) / sum(w)
 }
 
-sim_external_dgp <- function(n = 400, m = 800, N_super = 5000) {
-  true_s_fn <- function(X1, X2, X3) stats::plogis(1.5 * X1 - 1.5 * X2 + X3)
-  true_g_fn <- function(X1, X2, X3) stats::plogis(-0.2 + 0.8 * X1 - 0.6 * X2)
-  true_Q_fn <- function(X1, X2, X3, A) {
-    sX <- true_s_fn(X1, X2, X3)
-    stats::plogis(-0.4 + 0.7 * X1 - 0.4 * X2 + 0.5 * X3 + A * (-0.20 + 2.00 * (1 - sX)))
-  }
-  repeat {
-    X1 <- stats::rnorm(N_super)
-    X2 <- stats::rnorm(N_super)
-    X3 <- stats::rbinom(N_super, 1, 0.5)
-    sX <- true_s_fn(X1, X2, X3)
-    D_pool <- stats::rbinom(N_super, 1, sX)
-    if (sum(D_pool == 1) >= n && sum(D_pool == 0) >= m) break
-  }
-  idx1 <- sample(which(D_pool == 1), n)
-  idx0 <- sample(which(D_pool == 0), m)
-  X1_int <- X1[idx1]
-  X2_int <- X2[idx1]
-  X3_int <- X3[idx1]
-  gX <- true_g_fn(X1_int, X2_int, X3_int)
-  A <- stats::rbinom(n, 1, gX)
-  Q <- true_Q_fn(X1_int, X2_int, X3_int, A)
-  Y <- stats::rbinom(n, 1, Q)
-  Ws <- data.frame(X1 = c(X1[idx1], X1[idx0]), X2 = c(X2[idx1], X2[idx0]), X3 = c(X3[idx1], X3[idx0]))
-  D <- c(rep(1L, n), rep(0L, m))
-  list(Y = Y, A = A, D = D, Ws = Ws)
+## Single study, continuous outcome with a linear outcome regression
+sim_continuous <- function(n) {
+  W <- data.frame(X1 = stats::rnorm(n), X2 = stats::rnorm(n))
+  A <- stats::rbinom(n, 1, g_continuous(W))
+  Y <- 1 + W$X1 - 0.5 * W$X2 + A * (1 + 0.5 * W$X1) + stats::rnorm(n)
+  list(Y = Y, A = A, W = W)
+}
+g_continuous <- function(W) stats::plogis(0.5 * W$X1 - 0.4 * W$X2)
+truth_continuous <- function(eta, M = 2e5) {
+  W <- withr::with_seed(13, data.frame(X1 = stats::rnorm(M), X2 = stats::rnorm(M)))
+  h <- eta(g_continuous(W))
+  sum(h * (1 + 0.5 * W$X1)) / sum(h)
 }
 
-approximate_true_tau_external <- function(eta, n_large = 2e5, seed = 20270102) {
-  true_s_fn <- function(X1, X2, X3) stats::plogis(1.5 * X1 - 1.5 * X2 + X3)
-  true_Q_fn <- function(X1, X2, X3, A) {
-    sX <- true_s_fn(X1, X2, X3)
-    stats::plogis(-0.4 + 0.7 * X1 - 0.4 * X2 + 0.5 * X3 + A * (-0.20 + 2.00 * (1 - sX)))
-  }
-  set.seed(seed)
-  X1 <- stats::rnorm(n_large)
-  X2 <- stats::rnorm(n_large)
-  X3 <- stats::rbinom(n_large, 1, 0.5)
-  sX <- true_s_fn(X1, X2, X3)
-  Q1 <- true_Q_fn(X1, X2, X3, 1)
-  Q0 <- true_Q_fn(X1, X2, X3, 0)
-  eta_s <- eta(sX)
-  sum(sX * eta_s * (Q1 - Q0)) / sum(sX * eta_s)
+## Single study, binary outcome missing at random given A and X1; correct models are
+## Y ~ A + X1 + X2, A ~ X1 and Delta ~ A + X1
+sim_missing <- function(n, missing = TRUE) {
+  W <- data.frame(X1 = stats::rnorm(n), X2 = stats::rnorm(n))
+  A <- stats::rbinom(n, 1, stats::plogis(0.5 * W$X1))
+  Y <- stats::rbinom(n, 1, Q_missing(A, W))
+  if (missing) Y[stats::rbinom(n, 1, stats::plogis(0.8 + 1.0 * W$X1 - 0.6 * A)) == 0] <- NA
+  list(Y = Y, A = A, W = W)
 }
+Q_missing <- function(A, W) stats::plogis(-0.3 + 0.5 * A + 0.8 * W$X1 - 0.4 * W$X2)
+truth_missing <- function(eta, M = 2e5) {
+  W <- withr::with_seed(14, data.frame(X1 = stats::rnorm(M), X2 = stats::rnorm(M)))
+  h <- eta(stats::plogis(0.5 * W$X1))
+  sum(h * (Q_missing(1, W) - Q_missing(0, W))) / sum(h)
+}
+
+## |estimate - truth| in standard errors
+z_score <- function(fit, truth) abs(fit$estimates$psi - truth) / sqrt(fit$estimates$var.psi)

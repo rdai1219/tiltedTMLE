@@ -1,33 +1,36 @@
 Package: tiltedTMLE
 Title: Targeted Maximum Likelihood Estimation for Tilted Average Treatment Effects
-Version: 0.4.0
+Version: 1.0.0
 Authors@R: c(
     person("Yixin", "Fang", email = "yixin.fang@abbvie.com", role = "aut"),
     person("Weili", "He", email = "weili.he@abbvie.com", role = "aut"),
     person("Ran", "Dai", email = "ran.dai@abbvie.com", role = c("aut", "cre")))
 Description: Targeted maximum likelihood estimators of tilted average
     treatment effects, which average the conditional treatment effect over a
-    target population defined by a tilting function. For tilting functions of
-    the treatment propensity score (for example the average treatment effect
-    on the treated or in the overlap population) or of the selection
-    propensity score that relates an internal study to an external
-    covariate-only sample (for example the average treatment effect in the
-    external population), the estimators iteratively target the outcome
-    regression and the propensity score, with standard errors based on the
-    efficient influence function. A one-step estimator is provided for
-    prespecified tilting functions. Binary and bounded continuous outcomes,
-    outcomes missing at random, 'SuperLearner' with optional cross-fitting, a
-    full-refit bootstrap and a 'shiny' application are supported.
+    target population defined by a tilting function. When the tilting
+    function depends on the treatment propensity score (for example the
+    effect on the treated or in the overlap population) or on the selection
+    score that relates an internal study to an external sample with
+    covariates only (for example the effect in the external population),
+    the outcome regression and the score are targeted iteratively and the
+    standard errors account for the estimation of the tilting function.
+    Prespecified tilting functions need a single targeting step. The
+    interface follows the 'tmle' package. Binary and continuous outcomes,
+    outcomes missing at random, 'SuperLearner', bootstrap inference and a
+    'shiny' application are supported.
 URL: https://github.com/rdai1219/tiltedTMLE
 BugReports: https://github.com/rdai1219/tiltedTMLE/issues
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-Depends: R (>= 3.5)
+Depends: R (>= 3.6.0)
 Imports:
-    stats
+    stats,
+    SuperLearner
 Suggests:
-    SuperLearner,
+    gam,
+    glmnet,
+    tmle,
     shiny,
     ggplot2,
     bslib,

@@ -29,8 +29,7 @@ is_binary_cov <- function(x) {
 #' indicator (a constant indicator would break the default `glm()` formulas).
 #'
 #' Call this on the covariates BEFORE passing them to
-#' [estimate_tau_h_fixed()], [estimate_tau_h_internal_tilted()] or
-#' [estimate_tau_h_external_tilted()], which stop with an error if given `NA`s.
+#' [tTMLE_h()], [tTMLE_in()] or [tTMLE_ex()], which stop with an error if given `NA`s.
 #' Only covariates are handled; missing outcomes or treatments are not.
 #'
 #' For the external setting, call this once on the full pooled `Ws` (so
@@ -45,8 +44,7 @@ is_binary_cov <- function(x) {
 #'
 #' @references Fang (2024), "A sensitivity analysis to handle missing
 #'   covariates", Journal of Causal Inference 10(1): 372-414.
-#' @seealso [estimate_tau_h_fixed()], [estimate_tau_h_internal_tilted()],
-#'   [estimate_tau_h_external_tilted()].
+#' @seealso [tTMLE_h()], [tTMLE_in()], [tTMLE_ex()].
 #' @examples
 #' W <- data.frame(age = c(50, NA, 61, 45), sex = c(1, 0, NA, 1), bmi = c(22, 25, 31, 28))
 #' add_missing_indicators(W)

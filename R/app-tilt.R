@@ -1,9 +1,8 @@
 # Custom tilting functions for the Shiny app.
 #
-# The estimators take a tilting function eta (of the treatment propensity g for the internal
-# method, or of the selection propensity s for the external method) and its derivative eta_dot.
-# The four named estimands (ATE, ATT, ATC, ATO) are just presets; this file lets the user type
-# their own eta, for example  g * (1 - g)  for the overlap weights.
+# tTMLE_in() and tTMLE_ex() take a tilting function eta, of the propensity score g or of the
+# selection score s, and optionally its derivative. This file lets the user type their own
+# eta, for example  g * (1 - g)  for the overlap weights.
 #
 # Because the text is typed by a user, it is not evaluated as ordinary R code. It must use only
 # the one variable (g or s), numbers and a short list of arithmetic / math functions; anything

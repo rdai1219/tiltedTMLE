@@ -57,19 +57,19 @@ test_that("custom suffix works; all-NA column and name clashes are errors", {
 
 test_that("estimators reject NA covariates, but run after add_missing_indicators()", {
   set.seed(1)
-  d <- sim_internal_dgp(200)
+  d <- sim_internal(300)
   W_na <- d$W
-  W_na$X1[sample(200, 20)] <- NA
-  W_na$X3[sample(200, 10)] <- NA
+  W_na$X1[sample(300, 30)] <- NA
+  W_na$X3[sample(300, 15)] <- NA
 
-  expect_error(estimate_tau_h_fixed(d$Y, d$A, W_na, h = rep(1, 200)), "add_missing_indicators")
+  expect_error(tTMLE_h(d$Y, d$A, W_na, h = rep(1, 300), family = "binomial",
+                       Qform = "Y ~ .", gform = "A ~ ."), "add_missing_indicators")
 
   W_aug <- add_missing_indicators(W_na)
   expect_named(W_aug, c("X1", "X2", "X3", "X1_miss", "X3_miss"))
-  out <- estimate_tau_h_fixed(d$Y, d$A, W_aug, h = rep(1, 200), n_boot = 10)
-  expect_true(is.finite(out$TMLE))
-
-  spec <- tilt_spec("ATT")
-  out2 <- estimate_tau_h_internal_tilted(d$Y, d$A, W_aug, spec$eta, spec$eta_dot)
-  expect_true(is.finite(out2$TMLE))
+  out <- tTMLE_h(d$Y, d$A, W_aug, h = rep(1, 300), family = "binomial",
+                 Qform = "Y ~ .", gform = "A ~ .")
+  expect_true(is.finite(out$estimates$psi))
+  out2 <- tTMLE_in(d$Y, d$A, W_aug, h = "ATT", family = "binomial", Qform = "Y ~ .", gform = "A ~ .")
+  expect_true(is.finite(out2$estimates$psi))
 })

@@ -77,8 +77,8 @@ mod_results_server <- function(id, run) {
         paste0("Main fit took ", round(m$seconds, 1), " s."),
         m$warnings,
         if (inherits(be, "run_error")) paste0("Bootstrap failed: ", be$message),
-        if (!is.null(b)) paste0("Bootstrap: ", b$n_failed, " failed and ", b$n_nonconverged,
-                                " non-converged resample(s) of ", length(b$estimates), "; took ", round(b$seconds), " s."))
+        if (!is.null(b)) paste0("Bootstrap: ", length(b$estimates), " resamples (", b$n_failed, " failed), nuisance models ",
+                                if (isTRUE(b$refit)) "refit" else "held fixed", "; took ", round(b$seconds), " s."))
       shiny::tags$ul(lapply(items, shiny::tags$li))
     })
 

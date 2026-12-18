@@ -1,3 +1,49 @@
+# tiltedTMLE 1.0.0
+
+A new interface modelled on the `tmle()` function of the tmle package, and a smaller,
+rewritten code base.
+
+## Breaking changes
+
+* Three estimators replace the 0.4.0 functions: `tTMLE_in()` (tilting function of the
+  propensity score), `tTMLE_ex()` (tilting function of the selection score) and
+  `tTMLE_h()` (prespecified tilting function). The `estimate_tau_h_*()`,
+  `bootstrap_tau_h_*()`, `fit_*()`, `tmle_*()`, `eif_*()` and `tilt_spec*()` functions
+  are removed.
+* Arguments and defaults follow `tmle()`: `Delta`, `Q`, `Qform`, `Qbounds`,
+  `Q.SL.library`, `cvQinit = TRUE`, `g1W`, `gform`, `gbound` (default lower bound
+  5 / sqrt(n) / log(n)), `pDelta1`, `g.Deltaform`, `g.SL.library`,
+  `g.Delta.SL.library`, `family = "gaussian"`, `alpha = 0.9995`, `V.Q`, `V.g`,
+  `V.Delta`, `verbose`, `Q.discreteSL`, `g.discreteSL`, `g.Delta.discreteSL`,
+  `alpha.sig` and `B`. `tTMLE_ex()` adds `D`, `s1W`, `sform`, `sbound`,
+  `s.SL.library`, `V.s` and `s.discreteSL`.
+* Each nuisance function is estimated by super learner unless a formula is given,
+  and the initial outcome regression is cross-validated as in `tmle()`. Results
+  therefore differ from 0.4.0 unless the same models are specified.
+* A continuous outcome is truncated to `Qbounds` and rescaled by its observed range,
+  and the initial outcome regression is a linear (gaussian) regression on that
+  scale, as in `tmle()`.
+* `h` is a name or a function of the score in `tTMLE_in()` and `tTMLE_ex()`, and a
+  vector of weights or a function of the covariates in `tTMLE_h()`.
+* `tTMLE_ex()` takes pooled data: `Y`, `A`, `W` and `D` have one entry per subject in
+  either sample; `Y` and `A` are ignored for external subjects.
+* Cross-fitting of every nuisance model (`cv_folds`) is replaced by the
+  cross-validated initial outcome regression of `tmle()` (`cvQinit`).
+
+## New features
+
+* `tTMLE_h()` with `h = 1` reproduces the average treatment effect of `tmle()`.
+* The outcome regression is updated with one clever covariate per treatment arm, as
+  in `tmle()`.
+* `B > 1` adds the bootstrap variance and quantile interval; `B.refit = TRUE` refits
+  every nuisance model on each bootstrap sample.
+* Fitted nuisance values can be supplied (`Q`, `g1W`, `s1W`, `pDelta1`).
+* Results are objects of class `"tTMLE"` with `print()` and `summary()` methods; the
+  untargeted plug-in, inverse probability weighted and one-step estimates are kept in
+  `benchmarks`.
+* The Shiny application calls the new functions and its R script reproduces an
+  analysis exactly (the random seed is recorded).
+
 # tiltedTMLE 0.4.0
 
 * Prepared for CRAN: shorter package description, `URL` and `BugReports` fields.

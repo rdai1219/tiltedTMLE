@@ -27,10 +27,11 @@ test_that("settings module returns a plan that follows the inputs", {
                       conf_level = 0.9, g_lower = 0.05, max_iter = 30, tol = 1e-5)
     s <- session$returned()
     expect_false(inherits(s, "spec_error"))
-    expect_equal(s$fun, "estimate_tau_h_internal_tilted")
+    expect_equal(s$fun, "tTMLE_in")
     expect_equal(s$estimand, "ATO")
-    expect_equal(s$args$gbounds, c(0.05, 0.95))
-    expect_equal(s$args$max_iter, 30)
+    expect_equal(s$args$gbound, 0.05)
+    expect_equal(s$args$max.iter, 30)
+    expect_equal(s$args$alpha.sig, 0.1)
     expect_equal(s$conf_level, 0.9)
   })
 })
@@ -39,7 +40,8 @@ test_that("settings module turns invalid input into a readable error object", {
   prepared <- shiny::reactive(make_prepared("internal"))
   shiny::testServer(module_env2$mod_settings_server, args = list(prepared = prepared), {
     session$setInputs(estimand = "ATT", Q_method = "glm", g_method = "glm", bootstrap = TRUE,
-                      n_boot = 5, conf_level = 0.95, g_lower = 0.025, max_iter = 50, tol = 1e-6)
+                      n_boot = 5, boot_refit = TRUE, conf_level = 0.95, g_lower = 0.025,
+                      max_iter = 50, tol = 1e-6)
     s <- session$returned()
     expect_s3_class(s, "spec_error")
     expect_match(s$message, "between 20 and 5000")
@@ -53,8 +55,8 @@ test_that("external data: plan has a selection model and bounds", {
                       bootstrap = FALSE, conf_level = 0.95, g_lower = 0.025, s_lower = 0.1,
                       max_iter = 50, tol = 1e-6)
     s <- session$returned()
-    expect_equal(s$fun, "estimate_tau_h_external_tilted")
-    expect_equal(s$args$sbounds, c(0.1, 0.9))
+    expect_equal(s$fun, "tTMLE_ex")
+    expect_equal(s$args$sbound, 0.1)
   })
 })
 
@@ -62,10 +64,10 @@ test_that("missing outcomes: the plan includes the missing-outcome model", {
   prepared <- shiny::reactive(make_prepared("internal", missing_Y = TRUE))
   shiny::testServer(module_env2$mod_settings_server, args = list(prepared = prepared), {
     session$setInputs(estimand = "ATE", Q_method = "glm", g_method = "glm", pi_method = "glm",
-                      bootstrap = FALSE, conf_level = 0.95, g_lower = 0.025, pi_lower = 0.05,
+                      bootstrap = FALSE, conf_level = 0.95, g_lower = 0.025,
                       max_iter = 50, tol = 1e-6)
     s <- session$returned()
-    expect_equal(s$args$pibounds, c(0.05, 1))
+    expect_equal(s$args$g.Deltaform, "Delta ~ A + x1 + x2")
   })
 })
 

@@ -32,8 +32,7 @@ indicator (a constant indicator would break the default \code{glm()} formulas).
 }
 \details{
 Call this on the covariates BEFORE passing them to
-\code{\link[=estimate_tau_h_fixed]{estimate_tau_h_fixed()}}, \code{\link[=estimate_tau_h_internal_tilted]{estimate_tau_h_internal_tilted()}} or
-\code{\link[=estimate_tau_h_external_tilted]{estimate_tau_h_external_tilted()}}, which stop with an error if given \code{NA}s.
+\code{\link[=tTMLE_h]{tTMLE_h()}}, \code{\link[=tTMLE_in]{tTMLE_in()}} or \code{\link[=tTMLE_ex]{tTMLE_ex()}}, which stop with an error if given \code{NA}s.
 Only covariates are handled; missing outcomes or treatments are not.
 
 For the external setting, call this once on the full pooled \code{Ws} (so
@@ -48,6 +47,5 @@ Fang (2024), "A sensitivity analysis to handle missing
 covariates", Journal of Causal Inference 10(1): 372-414.
 }
 \seealso{
-\code{\link[=estimate_tau_h_fixed]{estimate_tau_h_fixed()}}, \code{\link[=estimate_tau_h_internal_tilted]{estimate_tau_h_internal_tilted()}},
-\code{\link[=estimate_tau_h_external_tilted]{estimate_tau_h_external_tilted()}}.
+\code{\link[=tTMLE_h]{tTMLE_h()}}, \code{\link[=tTMLE_in]{tTMLE_in()}}, \code{\link[=tTMLE_ex]{tTMLE_ex()}}.
 }

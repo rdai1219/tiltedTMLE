@@ -16,8 +16,7 @@ prep_for <- function(setting, missing_Y = FALSE, with_h = FALSE) {
                         h = if (with_h || setting == "fixed") "w")
 }
 
-test_that("fixed-h weight column: optional, validated, only for the fixed setting", {
-  ## h(x) is required for the fixed setting, with a helpful message
+test_that("fixed-h weight column: required, validated, only for the fixed setting", {
   df0 <- data.frame(y = c("No", "Yes", "No", "Yes"), a = c("C", "T", "C", "T"), x = 1:4)
   expect_error(prepare_analysis_data(df0, "fixed", "y", "a", "x", "Yes", "T"), "choose the column that holds the tilting weights")
   p1 <- prep_for("fixed"); expect_equal(length(p1$h), 120); expect_true(all(p1$h > 0))
@@ -36,59 +35,66 @@ test_that("estimand_choices() lists the right estimands per method", {
   expect_equal(unname(estimand_choices("fixed")), "fixed")
 })
 
-test_that("internal plan: arguments match the package and the plan really runs", {
+test_that("internal plan: arguments of tTMLE_in(), and the plan really runs", {
   p <- prep_for("internal")
   s <- build_analysis_spec(p, list(estimand = "ATT", g_lower = 0.05))
-  expect_equal(s$fun, "estimate_tau_h_internal_tilted")
-  expect_equal(s$args$gbounds, c(0.05, 0.95))
-  expect_true(is.function(s$eta) && is.function(s$eta_dot))
+  expect_equal(s$fun, "tTMLE_in")
+  expect_equal(s$args$gbound, 0.05)
+  expect_equal(s$args$Qform, "Y ~ A * (x1 + x2)")
+  expect_equal(s$args$gform, "A ~ x1 + x2")
+  expect_equal(s$args$family, "binomial")
+  expect_equal(s$args$alpha.sig, 0.05)
   expect_true(any(grepl("ATT", s$description)))
-  out <- do.call(estimate_tau_h_internal_tilted, c(list(p$Y, p$A, p$W, s$eta, s$eta_dot), s$args))
-  expect_true(is.finite(out$TMLE))
+  out <- do.call(tTMLE_in, c(list(p$Y, p$A, p$W, h = "ATT"), s$args))
+  expect_true(is.finite(out$estimates$psi))
+  expect_equal(out$gbound, c(0.05, 0.95))
 })
 
 test_that("external plan includes the selection model and runs", {
   p <- prep_for("external")
   s <- build_analysis_spec(p, list(estimand = "ATE-O", s_lower = 0.05))
-  expect_equal(s$fun, "estimate_tau_h_external_tilted")
-  expect_equal(s$args$sbounds, c(0.05, 0.95))
+  expect_equal(s$fun, "tTMLE_ex")
+  expect_equal(s$args$sbound, 0.05)
+  expect_equal(s$args$sform, "D ~ x1 + x2")
   expect_true(any(grepl("Selection model", s$description)))
-  out <- do.call(estimate_tau_h_external_tilted, c(list(p$Y, p$A, p$D, p$Ws, s$eta, s$eta_dot), s$args))
-  expect_true(is.finite(out$TMLE))
+  out <- do.call(tTMLE_ex, c(list(p$Y, p$A, p$W, p$D, h = "ATE-O"), s$args))
+  expect_true(is.finite(out$estimates$psi))
 })
 
-test_that("fixed plan runs, with the cheap built-in bootstrap unless the user asks for one", {
+test_that("fixed plan runs; the bootstrap settings are kept in the plan", {
   p <- prep_for("fixed")
   s <- build_analysis_spec(p, list())
-  expect_equal(s$fun, "estimate_tau_h_fixed")
-  expect_equal(s$args$n_boot, 2L)
-  out <- do.call(estimate_tau_h_fixed, c(list(p$Y, p$A, p$W, p$h), s$args))
-  expect_true(is.finite(out$TMLE))
-  s2 <- build_analysis_spec(p, list(bootstrap = TRUE, n_boot = 50))
-  expect_equal(s2$args$n_boot, 50)
-  expect_true(any(grepl("target step", s2$warnings)))
+  expect_equal(s$fun, "tTMLE_h")
+  expect_null(s$args$max.iter)
+  out <- do.call(tTMLE_h, c(list(p$Y, p$A, p$W, h = p$h), s$args))
+  expect_true(is.finite(out$estimates$psi))
+  s2 <- build_analysis_spec(p, list(bootstrap = TRUE, n_boot = 50, boot_refit = FALSE))
+  expect_equal(s2$bootstrap, list(on = TRUE, n_boot = 50, refit = FALSE))
+  expect_true(any(grepl("50 resamples, nuisance models held fixed", s2$description)))
 })
 
 test_that("missing outcomes add the missing-outcome model to the plan", {
   p <- prep_for("internal", missing_Y = TRUE)
-  s <- build_analysis_spec(p, list(estimand = "ATE", pi_lower = 0.1))
-  expect_equal(s$args$pibounds, c(0.1, 1))
+  s <- build_analysis_spec(p, list(estimand = "ATE"))
+  expect_equal(s$args$g.Deltaform, "Delta ~ A + x1 + x2")
   expect_true(any(grepl("Missing-outcome model", s$description)))
-  out <- do.call(estimate_tau_h_internal_tilted, c(list(p$Y, p$A, p$W, s$eta, s$eta_dot), s$args))
-  expect_true(is.finite(out$TMLE))
-  ## no missing outcomes: no pi arguments, no pi line
+  out <- do.call(tTMLE_in, c(list(p$Y, p$A, p$W, h = "ATE"), s$args))
+  expect_true(is.finite(out$estimates$psi))
+  ## no missing outcomes: no missingness model
   s0 <- build_analysis_spec(prep_for("internal"), list())
-  expect_null(s0$args$pi_method)
+  expect_null(s0$args$g.Deltaform)
+  expect_false(any(grepl("Missing-outcome model", s0$description)))
 })
 
 test_that("SuperLearner choices map to arguments and are validated", {
-  skip_if_not_installed("SuperLearner")
   p <- prep_for("internal")
   s <- build_analysis_spec(p, list(Q_method = "SL", Q_library = c("SL.glm", "SL.mean")))
-  expect_equal(s$args$Q_method, "SL"); expect_equal(s$args$Q_SL.library, c("SL.glm", "SL.mean"))
+  expect_equal(s$args$Q.SL.library, c("SL.glm", "SL.mean"))
+  expect_null(s$args$Qform)
   expect_true(any(grepl("SuperLearner \\(glm, mean\\)", s$description)))
   expect_error(build_analysis_spec(p, list(Q_method = "SL", Q_library = character())), "at least one")
   expect_error(build_analysis_spec(p, list(Q_method = "SL", Q_library = "SL.nope")), "Unknown learner")
+  expect_error(build_analysis_spec(p, list(Q_method = "nope")), "Unknown model choice")
 })
 
 test_that("invalid settings give readable errors", {
@@ -101,10 +107,12 @@ test_that("invalid settings give readable errors", {
   expect_error(build_analysis_spec(p, list(tol = 0)), "positive")
 })
 
-test_that("hints appear for ATT and ATE-E without the bootstrap, and disappear with it", {
+test_that("hints appear for ATT and ATE-E without the full-refit bootstrap", {
   p <- prep_for("internal")
-  expect_true(any(grepl("consider turning on the bootstrap", build_analysis_spec(p, list(estimand = "ATT"))$warnings)))
+  expect_true(any(grepl("full-refit bootstrap", build_analysis_spec(p, list(estimand = "ATT"))$warnings)))
   expect_length(build_analysis_spec(p, list(estimand = "ATT", bootstrap = TRUE))$warnings, 0)
+  expect_true(any(grepl("full-refit", build_analysis_spec(p, list(estimand = "ATT", bootstrap = TRUE,
+                                                                   boot_refit = FALSE))$warnings)))
   expect_length(build_analysis_spec(p, list(estimand = "ATE"))$warnings, 0)
   pe <- prep_for("external")
   expect_true(any(grepl("ATE-E", build_analysis_spec(pe, list(estimand = "ATE-E"))$warnings)))

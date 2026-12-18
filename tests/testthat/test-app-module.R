@@ -59,7 +59,7 @@ test_that("module: changing the method after a check marks the data as needing a
   })
 })
 
-test_that("module: external setting splits the pooled table", {
+test_that("module: external setting marks internal and external rows", {
   f <- make_csv(external = TRUE)
   shiny::testServer(module_env$mod_data_server, {
     session$setInputs(file = data.frame(name = "d.csv", datapath = f$path, stringsAsFactors = FALSE),
@@ -68,8 +68,9 @@ test_that("module: external setting splits the pooled table", {
                       d = "source", d_one = "trial", covariates = c("age", "sex"), validate = 1)
     p <- session$returned()
     expect_false(inherits(p, "prep_error"))
-    expect_equal(length(p$Y), 50)
-    expect_equal(nrow(p$Ws), 100)
+    expect_equal(length(p$Y), 100)                 # pooled; NA for external rows
+    expect_equal(sum(p$D), 50)
+    expect_equal(nrow(p$W), 100)
   })
 })
 

@@ -19,14 +19,17 @@ estimand_label <- function(estimand) {
     estimand)
 }
 
-# Estimates table: the main table plus the full-refit bootstrap rows when available.
+# Estimates table: the main table plus the bootstrap rows when available.
 results_table <- function(main, boot = NULL) {
   tab <- main$table
   if (!is.null(boot) && !inherits(boot, "run_error")) {
     est <- tab$Estimate[tab$Estimator == "TMLE"]
+    kind <- if (isTRUE(boot$refit)) "full-refit bootstrap" else "targeted bootstrap"
     tab <- rbind(tab,
-      est_row("TMLE (full-refit bootstrap, normal)", est, boot$se, boot$CI_normal, "SE from resampling"),
-      est_row("TMLE (full-refit bootstrap, percentile)", est, boot$se, boot$CI_percentile, "percentile interval"))
+      est_row(paste0("TMLE (", kind, ", normal)"), est, boot$se,
+              wald_ci(est, boot$se, main$conf_level), "SE from resampling"),
+      est_row(paste0("TMLE (", kind, ", quantile)"), est, boot$se, boot$CI_percentile,
+              "bootstrap quantile interval"))
   }
   tab
 }
@@ -147,20 +150,12 @@ summary_text <- function(main, boot = NULL) {
 # ---- reproduction script ----
 
 # Text of an R script that reruns the analysis with the package on the user's own file.
-# Uses only exported functions, so it works for anyone with tiltedTMLE installed.
+# It uses only exported functions, so it works for anyone with tiltedTMLE installed.
 reproduction_script <- function(prepared, spec, file_name = "your_data.csv") {
   m <- prepared$mapping
   q <- function(x) encodeString(x, quote = "\"")   # escapes backslashes (Windows paths) and quotes
   vec <- function(x) paste0("c(", paste(q(x), collapse = ", "), ")")
-  args_txt <- paste(deparse(spec$args, width.cutoff = 70L), collapse = "\n")
-
-  # The tilting functions: a preset, or the user's own formula
-  tilt_lines <- function(preset_fun) {
-    if (spec$estimand != "custom") return(paste0("tilt <- ", preset_fun, "(", q(spec$estimand), ")"))
-    v <- spec$custom$var
-    c(paste0("tilt <- list(eta = function(", v, ") ", spec$custom$eta, ",   # your tilting function"),
-      paste0("             eta_dot = function(", v, ") ", spec$custom$deta_used, ")   # and its derivative"))
-  }
+  value <- function(x) paste(deparse(x, width.cutoff = 500L), collapse = "")
 
   # Read the file the way the app does: blank cells count as missing (NA)
   excel <- tolower(tools::file_ext(file_name)) %in% c("xlsx", "xls")
@@ -169,7 +164,6 @@ reproduction_script <- function(prepared, spec, file_name = "your_data.csv") {
   } else {
     paste0("dat <- read.csv(", q(file_name), ", na.strings = c(\"\", \"NA\"))   # <- edit: path to your data file")
   }
-
   lines <- c(
     "# Reproduces the analysis from the tiltedTMLE app.",
     paste0("# tiltedTMLE ", as.character(utils::packageVersion("tiltedTMLE")), "; ", R.version.string),
@@ -178,51 +172,59 @@ reproduction_script <- function(prepared, spec, file_name = "your_data.csv") {
     read_line,
     "")
 
+  # Outcome and treatment as 0/1 (a missing outcome stays NA)
   if (m$setting == "external") {
-    lines <- c(lines,
-      paste0("D <- as.integer(as.character(dat[[", q(m$d), "]]) == ", q(m$d_one), ")   # 1 = internal (trial) rows"),
-      "idx1 <- which(D == 1)",
-      paste0("Y <- ifelse(is.na(dat[[", q(m$y), "]][idx1]), NA, as.integer(as.character(dat[[", q(m$y), "]][idx1]) == ", q(m$y_one), "))"),
-      paste0("A <- as.integer(as.character(dat[[", q(m$a), "]][idx1]) == ", q(m$a_one), ")"))
-  } else {
-    lines <- c(lines,
-      paste0("Y <- ifelse(is.na(dat[[", q(m$y), "]]), NA, as.integer(as.character(dat[[", q(m$y), "]]) == ", q(m$y_one), "))"),
-      paste0("A <- as.integer(as.character(dat[[", q(m$a), "]]) == ", q(m$a_one), ")"))
+    lines <- c(lines, paste0("D <- as.integer(as.character(dat[[", q(m$d), "]]) == ", q(m$d_one),
+                             ")   # 1 = internal (trial) rows"))
   }
   lines <- c(lines,
+    paste0("Y <- as.integer(as.character(dat[[", q(m$y), "]]) == ", q(m$y_one), ")"),
+    paste0("A <- as.integer(as.character(dat[[", q(m$a), "]]) == ", q(m$a_one), ")"))
+  if (m$setting == "external") {
+    lines <- c(lines, "Y[D == 0] <- NA   # outcome and treatment are not used for external rows",
+               "A[D == 0] <- NA")
+  }
+
+  # Covariates, prepared as in the app
+  lines <- c(lines,
     paste0("W <- dat[, ", vec(m$covariates), ", drop = FALSE]"),
-    "names(W) <- make.names(names(W), unique = TRUE)",
-    "W[] <- lapply(W, function(x) if (is.character(x)) factor(x) else x)")
+    "names(W) <- make.names(names(W), unique = TRUE)")
+  reserved <- c("Y", "A", "D", "Delta")
+  if (any(make.names(m$covariates, unique = TRUE) %in% reserved)) {
+    lines <- c(lines, paste0("clash <- names(W) %in% ", vec(reserved), "   # names used by the models"),
+               "names(W)[clash] <- paste0(names(W)[clash], \"_cov\")")
+  }
+  lines <- c(lines, "W[] <- lapply(W, function(x) if (is.character(x)) factor(x) else x)")
   if (length(m$dropped_constant) > 0) {
-    lines <- c(lines, paste0("W <- W[, setdiff(names(W), ", vec(m$dropped_constant), "), drop = FALSE]   # constant columns were dropped"))
+    lines <- c(lines, paste0("W <- W[, setdiff(names(W), ", vec(m$dropped_constant),
+                             "), drop = FALSE]   # constant columns were dropped"))
   }
-  if (isTRUE(m$add_indicators)) lines <- c(lines, "W <- add_missing_indicators(W)   # fill missing covariates, add indicators")
-  lines <- c(lines, "", paste0("args <- ", args_txt), "")
+  if (isTRUE(m$add_indicators)) {
+    lines <- c(lines, "W <- add_missing_indicators(W)   # fill missing covariates, add indicators")
+  }
 
-  if (spec$method == "fixed") {
-    h_line <- paste0("h <- dat[[", q(m$h), "]]   # tilting weights h(x), one per row")
-    lines <- c(lines, h_line,
-      "fit <- do.call(estimate_tau_h_fixed, c(list(Y, A, W, h), args))")
-  } else if (spec$method == "internal") {
-    lines <- c(lines, tilt_lines("tilt_spec"),
-      "fit <- do.call(estimate_tau_h_internal_tilted, c(list(Y, A, W, tilt$eta, tilt$eta_dot), args))")
+  # The estimator call
+  data_args <- if (m$setting == "external") "Y, A, W, D" else "Y, A, W"
+  h_args <- if (spec$method == "fixed") {
+    paste0("h = dat[[", q(m$h), "]]")
+  } else if (spec$estimand == "custom") {
+    v <- spec$custom$var
+    c(paste0("h = function(", v, ") ", spec$custom$eta),
+      paste0("h.dot = function(", v, ") ", spec$custom$deta_used))
   } else {
-    lines <- c(lines, tilt_lines("tilt_spec_external"),
-      "fit <- do.call(estimate_tau_h_external_tilted, c(list(Y, A, D, W, tilt$eta, tilt$eta_dot), args))")
+    paste0("h = ", q(spec$estimand))
   }
+  args <- spec$args
+  if (spec$bootstrap$on) args <- c(args, list(B = spec$bootstrap$n_boot, B.refit = spec$bootstrap$refit))
+  all_args <- c(h_args, paste0(names(args), " = ", vapply(args, value, "")))
+  indent <- strrep(" ", nchar(spec$fun) + 8)            # align under "fit <- tTMLE_xx("
+  call_lines <- c(paste0("fit <- ", spec$fun, "(", data_args, ","),
+                  paste0(indent, all_args, c(rep(",", length(all_args) - 1), ")")))
   lines <- c(lines, "",
-    "c(TMLE = fit$TMLE, SE = fit$TMLE_se)",
-    paste0("fit$TMLE + c(-1, 1) * qnorm(", 1 - (1 - spec$conf_level) / 2, ") * fit$TMLE_se   # ", 100 * spec$conf_level, "% EIF-based interval"))
-
-  if (spec$bootstrap$on && spec$method != "fixed") {
-    seed_line <- if (is.na(spec$bootstrap$seed)) NULL else paste0("set.seed(", spec$bootstrap$seed, ")")
-    first <- if (spec$method == "internal") "Y, A, W" else "Y, A, D, W"
-    boot_fun <- if (spec$method == "internal") "bootstrap_tau_h_internal_tilted" else "bootstrap_tau_h_external_tilted"
-    lines <- c(lines, "", "# full-refit bootstrap", seed_line,
-      paste0("boot <- do.call(", boot_fun, ", c(list(", first, ", tilt$eta, tilt$eta_dot, n_boot = ",
-             spec$bootstrap$n_boot, ", conf_level = ", spec$conf_level, "), args))"),
-      "c(SE = boot$se); boot$CI_normal; boot$CI_percentile")
-  }
+    if (!is.na(spec$seed)) paste0("set.seed(", spec$seed, ")   # the same random folds as the app"),
+    call_lines,
+    "fit",
+    "summary(fit)")
   paste(lines, collapse = "\n")
 }
 
