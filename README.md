@@ -21,8 +21,8 @@ remotes::install_github("rdai1219/tiltedTMLE")
 | `tTMLE_ex()` | `h(W) = eta(s(W))`, `s` the selection score | `"ATE-I"`, `"ATE-E"`, `"ATE-O"` or a function of `s` |
 | `tTMLE_h()`  | prespecified | a vector of weights or a function of `W` |
 
-`tTMLE_in()` and `tTMLE_ex()` update the propensity score together with the outcome
-regression, so their standard errors account for estimating `h`. All three return a
+`tTMLE_in()` updates the propensity score, and `tTMLE_ex()` the selection score, together
+with the outcome regression, so their standard errors account for estimating `h`. All three return a
 `"tTMLE"` object with `print()` and `summary()` methods.
 
 ## Example
@@ -73,9 +73,10 @@ See `vignette("tiltedTMLE")` for a walkthrough.
 ## References
 
 Fang, Y. (2026). Targeted learning for tilted average treatment effects.
+*Statistics in Biopharmaceutical Research*.
 
 Fang, Y. and He, W. (2026). Targeted learning for externally controlled trials and
-beyond.
+beyond. arXiv:2611.28421, <https://arxiv.org/abs/2611.28421>.
 
 Gruber, S. and van der Laan, M. J. (2012). tmle: An R package for targeted maximum
 likelihood estimation. *Journal of Statistical Software*, 51(13), 1--35.

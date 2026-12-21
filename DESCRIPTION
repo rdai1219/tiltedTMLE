@@ -2,9 +2,9 @@ Package: tiltedTMLE
 Title: Targeted Maximum Likelihood Estimation for Tilted Average Treatment Effects
 Version: 1.0.0
 Authors@R: c(
+    person("Ran", "Dai", email = "ran.dai@abbvie.com", role = c("aut", "cre")),
     person("Yixin", "Fang", email = "yixin.fang@abbvie.com", role = "aut"),
-    person("Weili", "He", email = "weili.he@abbvie.com", role = "aut"),
-    person("Ran", "Dai", email = "ran.dai@abbvie.com", role = c("aut", "cre")))
+    person("Weili", "He", email = "weili.he@abbvie.com", role = "aut"))
 Description: Targeted maximum likelihood estimators of tilted average
     treatment effects, which average the conditional treatment effect over a
     target population defined by a tilting function. When the tilting
@@ -17,7 +17,9 @@ Description: Targeted maximum likelihood estimators of tilted average
     Prespecified tilting functions need a single targeting step. The
     interface follows the 'tmle' package. Binary and continuous outcomes,
     outcomes missing at random, 'SuperLearner', bootstrap inference and a
-    'shiny' application are supported.
+    'shiny' application are supported. The methods are described in Fang
+    (2026, Statistics in Biopharmaceutical Research) and Fang and He (2026)
+    <doi:10.48550/arXiv.2611.28421>.
 URL: https://github.com/rdai1219/tiltedTMLE
 BugReports: https://github.com/rdai1219/tiltedTMLE/issues
 License: MIT + file LICENSE

@@ -170,7 +170,7 @@ tTMLE_h(Y, A, W, h = function(W) as.numeric(W$age >= 65),
 }
 \references{
 Fang, Y. and He, W. (2026). Targeted learning for externally controlled trials and
-beyond.
+beyond. arXiv:2611.28421, \url{https://arxiv.org/abs/2611.28421}.
 }
 \seealso{
 \code{\link[=tTMLE_in]{tTMLE_in()}}, \code{\link[=tTMLE_ex]{tTMLE_ex()}}, \code{\link[=summary.tTMLE]{summary.tTMLE()}}.

@@ -225,6 +225,7 @@ fit
 }
 \references{
 Fang, Y. (2026). Targeted learning for tilted average treatment effects.
+\emph{Statistics in Biopharmaceutical Research}.
 }
 \seealso{
 \code{\link[=tTMLE_in]{tTMLE_in()}}, \code{\link[=tTMLE_h]{tTMLE_h()}}, \code{\link[=summary.tTMLE]{summary.tTMLE()}}.

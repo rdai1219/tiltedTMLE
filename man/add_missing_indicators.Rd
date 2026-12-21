@@ -17,9 +17,9 @@ A data frame with the same rows as \code{W}: the original columns
 covariate that had missing values.
 }
 \description{
-Implements the indicator method for missing baseline covariates used in
-the reference paper (Sec 5.1). For each column of \code{W} that has at least one
-\code{NA}:
+Implements the indicator method for missing baseline covariates of Fang
+(2024), as used in Fang and He (2026, Sec. 5.1). For each column of \code{W} that
+has at least one \code{NA}:
 \itemize{
 \item the missing entries are imputed: a continuous (numeric,
 non-binary) column by its sample mean, and a binary column (or any
@@ -35,16 +35,18 @@ Call this on the covariates BEFORE passing them to
 \code{\link[=tTMLE_h]{tTMLE_h()}}, \code{\link[=tTMLE_in]{tTMLE_in()}} or \code{\link[=tTMLE_ex]{tTMLE_ex()}}, which stop with an error if given \code{NA}s.
 Only covariates are handled; missing outcomes or treatments are not.
 
-For the external setting, call this once on the full pooled \code{Ws} (so
-internal and external rows share the same imputed values and indicators).
+For \code{\link[=tTMLE_ex]{tTMLE_ex()}}, call this once on the pooled \code{W} (so internal and
+external rows share the same imputed values and indicators).
 }
 \examples{
 W <- data.frame(age = c(50, NA, 61, 45), sex = c(1, 0, NA, 1), bmi = c(22, 25, 31, 28))
 add_missing_indicators(W)
 }
 \references{
-Fang (2024), "A sensitivity analysis to handle missing
-covariates", Journal of Causal Inference 10(1): 372-414.
+Fang, Y. (2024). \emph{Causal Inference in Pharmaceutical Statistics}. CRC Press.
+
+Fang, Y. and He, W. (2026). Targeted learning for externally controlled trials and
+beyond. arXiv:2611.28421, \url{https://arxiv.org/abs/2611.28421}.
 }
 \seealso{
 \code{\link[=tTMLE_h]{tTMLE_h()}}, \code{\link[=tTMLE_in]{tTMLE_in()}}, \code{\link[=tTMLE_ex]{tTMLE_ex()}}.

@@ -14,6 +14,8 @@ test_that("the named estimands are close to the truth", {
     fit <- fit_ex(d_ex, nm)
     expect_lt(z_score(fit, truth_external(TILTS$external[[nm]]$eta)), 4, label = nm)
     expect_true(fit$converged, label = nm)
+    # levels off slightly above 0 by design (second stopping rule), so relative to the SE
+    expect_lt(abs(mean(fit$IC)) / sqrt(fit$estimates$var.psi), 0.1, label = nm)
   }
 })
 

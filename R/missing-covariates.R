@@ -15,9 +15,9 @@ is_binary_cov <- function(x) {
 
 #' Fill in missing covariates and add missingness indicators
 #'
-#' Implements the indicator method for missing baseline covariates used in
-#' the reference paper (Sec 5.1). For each column of `W` that has at least one
-#' `NA`:
+#' Implements the indicator method for missing baseline covariates of Fang
+#' (2024), as used in Fang and He (2026, Sec. 5.1). For each column of `W` that
+#' has at least one `NA`:
 #' \itemize{
 #'   \item the missing entries are imputed: a continuous (numeric,
 #'     non-binary) column by its sample mean, and a binary column (or any
@@ -32,8 +32,8 @@ is_binary_cov <- function(x) {
 #' [tTMLE_h()], [tTMLE_in()] or [tTMLE_ex()], which stop with an error if given `NA`s.
 #' Only covariates are handled; missing outcomes or treatments are not.
 #'
-#' For the external setting, call this once on the full pooled `Ws` (so
-#' internal and external rows share the same imputed values and indicators).
+#' For [tTMLE_ex()], call this once on the pooled `W` (so internal and
+#' external rows share the same imputed values and indicators).
 #'
 #' @param W Covariate data frame (or matrix, coerced via [as.data.frame()]).
 #' @param suffix Suffix for the indicator column names, default `"_miss"`.
@@ -42,8 +42,11 @@ is_binary_cov <- function(x) {
 #'   (missing values filled in) followed by one indicator column per
 #'   covariate that had missing values.
 #'
-#' @references Fang (2024), "A sensitivity analysis to handle missing
-#'   covariates", Journal of Causal Inference 10(1): 372-414.
+#' @references
+#' Fang, Y. (2024). *Causal Inference in Pharmaceutical Statistics*. CRC Press.
+#'
+#' Fang, Y. and He, W. (2026). Targeted learning for externally controlled trials and
+#' beyond. arXiv:2611.28421, <https://arxiv.org/abs/2611.28421>.
 #' @seealso [tTMLE_h()], [tTMLE_in()], [tTMLE_ex()].
 #' @examples
 #' W <- data.frame(age = c(50, NA, 61, 45), sex = c(1, 0, NA, 1), bmi = c(22, 25, 31, 28))

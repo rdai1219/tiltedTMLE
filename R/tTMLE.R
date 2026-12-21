@@ -138,6 +138,7 @@
 #'
 #' @references
 #' Fang, Y. (2026). Targeted learning for tilted average treatment effects.
+#' *Statistics in Biopharmaceutical Research*.
 #'
 #' Gruber, S. and van der Laan, M. J. (2010). A targeted maximum likelihood estimator
 #' of a causal effect on a bounded continuous outcome. *The International Journal of
@@ -242,6 +243,7 @@ tTMLE_in <- function(Y, A, W, h = "ATE", h.dot = NULL, Delta = as.integer(!is.na
 #'
 #' @references
 #' Fang, Y. (2026). Targeted learning for tilted average treatment effects.
+#' *Statistics in Biopharmaceutical Research*.
 #'
 #' @seealso [tTMLE_in()], [tTMLE_h()], [summary.tTMLE()].
 #' @examples
@@ -301,7 +303,7 @@ tTMLE_ex <- function(Y, A, W, D, h = "ATE-I", h.dot = NULL, Delta = as.integer(!
 #'
 #' @references
 #' Fang, Y. and He, W. (2026). Targeted learning for externally controlled trials and
-#' beyond.
+#' beyond. arXiv:2611.28421, <https://arxiv.org/abs/2611.28421>.
 #'
 #' @seealso [tTMLE_in()], [tTMLE_ex()], [summary.tTMLE()].
 #' @examples

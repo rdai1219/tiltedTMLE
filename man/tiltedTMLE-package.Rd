@@ -30,9 +30,10 @@ and \code{\link[=run_app]{run_app()}} starts a Shiny application.
 }
 \references{
 Fang, Y. (2026). Targeted learning for tilted average treatment effects.
+\emph{Statistics in Biopharmaceutical Research}.
 
 Fang, Y. and He, W. (2026). Targeted learning for externally controlled trials and
-beyond.
+beyond. arXiv:2611.28421, \url{https://arxiv.org/abs/2611.28421}.
 
 Gruber, S. and van der Laan, M. J. (2012). tmle: An R package for targeted maximum
 likelihood estimation. \emph{Journal of Statistical Software}, 51(13), 1--35.

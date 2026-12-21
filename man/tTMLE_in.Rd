@@ -229,6 +229,7 @@ tTMLE_in(Y, A, W, h = entropy, family = "binomial",
 }
 \references{
 Fang, Y. (2026). Targeted learning for tilted average treatment effects.
+\emph{Statistics in Biopharmaceutical Research}.
 
 Gruber, S. and van der Laan, M. J. (2010). A targeted maximum likelihood estimator
 of a causal effect on a bounded continuous outcome. \emph{The International Journal of
